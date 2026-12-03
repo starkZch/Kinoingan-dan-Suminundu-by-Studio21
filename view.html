@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>3D Experience | Kinoingan & Suminundu</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Three.js module configuration -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+</head>
+
+<body class="viewer-page">
+
+    <main class="viewer-container">
+
+        <!-- HEADER -->
+        <header class="viewer-header">
+
+            <a href="index.html"
+               class="viewer-back"
+               aria-label="Back to homepage">
+                &#8592;
+            </a>
+
+            <h2 id="model-number">MODEL 01 / 12</h2>
+
+            <div class="viewer-settings">
+
+                <!-- LANGUAGE SELECTION -->
+                <select id="language-select" aria-label="Narration language">
+                    <option value="en">ENG</option>
+                    <option value="bm">BM</option>
+                    <option value="dusun">DUSUN</option>
+                </select>
+
+                <!-- MUTE BUTTON -->
+                <button
+                    id="sound-toggle"
+                    type="button"
+                    title="Mute narration"
+                    aria-label="Mute narration">
+                    &#128266;
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- MODEL SELECTION -->
+        <nav class="model-navigation" aria-label="Choose a 3D model">
+
+            <button class="model-button active" data-model="1">01</button>
+            <button class="model-button" data-model="2">02</button>
+            <button class="model-button" data-model="3">03</button>
+            <button class="model-button" data-model="4" disabled>04</button>
+            <button class="model-button" data-model="5" disabled>05</button>
+            <button class="model-button" data-model="6">06</button>
+            <button class="model-button" data-model="7" disabled>07</button>
+            <button class="model-button" data-model="8" disabled>08</button>
+            <button class="model-button" data-model="9">09</button>
+            <button class="model-button" data-model="10" disabled>10</button>
+            <button class="model-button" data-model="11">11</button>
+            <button class="model-button" data-model="12" disabled>12</button>
+
+        </nav>
+
+
+        <!-- 3D MODEL VIEWPORT -->
+        <section class="viewer-display">
+
+            <div id="model-container">
+
+                <div id="loading-message">
+                    Loading 3D Model...
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- MODEL CONTROLS -->
+        <section class="viewer-controls">
+
+            <!-- PREVIOUS MODEL -->
+            <button
+                id="previous-model"
+                class="viewer-arrow"
+                type="button"
+                aria-label="Previous model">
+                &#10094;
+            </button>
+
+
+            <!-- NARRATION CONTROL -->
+            <div class="narration-control">
+
+                <button
+                    id="narration-toggle"
+                    class="viewer-play"
+                    type="button"
+                    aria-label="Play narration">
+
+                    <!-- CIRCULAR PROGRESS RING -->
+                    <svg
+                        class="progress-ring"
+                        viewBox="0 0 100 100"
+                        aria-hidden="true">
+
+                        <circle
+                            class="progress-ring-bg"
+                            cx="50"
+                            cy="50"
+                            r="45">
+                        </circle>
+
+                        <circle
+                            class="progress-ring-fill"
+                            cx="50"
+                            cy="50"
+                            r="45">
+                        </circle>
+
+                    </svg>
+
+                    <!-- PLAY / PAUSE ICON -->
+                    <span id="play-icon">&#9654;</span>
+
+                </button>
+
+
+                <!-- AUDIO DURATION -->
+                <div class="audio-duration">
+
+                    <span id="current-time">0:00</span>
+
+                    <span class="duration-divider">/</span>
+
+                    <span id="total-duration">0:00</span>
+
+                </div>
+
+            </div>
+
+
+            <!-- NEXT MODEL -->
+            <button
+                id="next-model"
+                class="viewer-arrow"
+                type="button"
+                aria-label="Next model">
+                &#10095;
+            </button>
+
+        </section>
+
+
+        <!-- NARRATION STATUS -->
+        <p id="narration-status" class="narration-status">
+            Loading narration...
+        </p>
+
+
+        <!-- AUDIO -->
+        <audio id="narration-audio" preload="auto"></audio>
+
+    </main>
+
+
+    <!-- VIEWER JAVASCRIPT -->
+    <script type="module" src="viewer.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Choose Your Narration | Kinoingan & Suminundu</title>
+
+    <link rel="stylesheet" href="scan.css">
+</head>
+
+<body>
+
+    <!-- =====================================
+         LANGUAGE SELECTION PAGE
+    ====================================== -->
+
+    <main class="narration-container" id="narration-page">
+
+        <!-- BACK BUTTON -->
+        <a href="index.html" class="back-button">
+            ← Back to Home
+        </a>
+
+        <!-- HEADER -->
+        <section class="narration-header">
+
+            <p class="eyebrow">KINOINGAN & SUMINUNDU</p>
+
+            <h1>Choose Your Narration</h1>
+
+            <p class="description">
+                Every story has a voice.
+                Choose your preferred language and dive into
+                the journey alongside Kinoingan and Suminundu.
+            </p>
+
+        </section>
+
+        <!-- LANGUAGE SELECTION -->
+        <section class="language-section">
+
+            <h2>Select Your Language</h2>
+
+            <div class="language-options">
+
+                <!-- ENGLISH -->
+                <button class="language-card" type="button" onclick="window.location.href='ScanEng.html'">
+
+                    <span class="language-symbol">EN</span>
+
+                    <span class="language-name">English</span>
+
+                    <span class="language-description">
+                        English Narration
+                    </span>
+
+                </button>
+
+                <!-- BAHASA MELAYU -->
+                <button class="language-card" data-language="bm">
+
+                    <span class="language-symbol">BM</span>
+
+                    <span class="language-name">Bahasa Melayu</span>
+
+                    <span class="language-description">
+                        Narasi Bahasa Melayu
+                    </span>
+
+                </button>
+
+                <!-- KADAZAN-DUSUN -->
+                <button class="language-card" data-language="dusun">
+
+                    <span class="language-symbol">KD</span>
+
+                    <span class="language-name">Kadazan-Dusun</span>
+
+                    <span class="language-description">
+                        Kadazan-Dusun Narration
+                    </span>
+
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="narration-footer">
+
+            <p>
+                A traditional Sabah folklore brought to life
+                through Augmented Reality.
+            </p>
+
+        </footer>
+
+    </main>
+
+
+    <!-- =====================================
+         AUGMENTED REALITY SCANNER
+    ====================================== -->
+
+    <section id="ar-container" style="display: none;">
+
+        <!-- BACK BUTTON -->
+        <button id="exit-ar" type="button">
+            ← Exit Scanner
+        </button>
+
+    </section>
+
+
+    <!-- =====================================
+         SCRIPTS
+    ====================================== -->
+
+    <!-- MindAR Library -->
+    <script src="./libs/mindar-image-three.prod.js"></script>
+
+    <!-- AR Scanner -->
+    <script type="module" src="main.js"></script>
+
+</body>
+
+</html>

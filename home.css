@@ -1,0 +1,534 @@
+
+
+/* =====================================
+   HERO SECTION
+===================================== */
+
+.hero {
+    position: relative;
+
+    min-height: 100vh;
+    min-height: 100svh;
+
+    display: flex;
+    align-items: center;
+
+    overflow: hidden;
+
+    padding: 140px 9% 90px;
+
+    background: linear-gradient(
+    115deg,
+    #142c23 0%,
+    #263e2d 30%,
+    #765b43 65%,
+    #b99a55 100%
+);
+    color: var(--cream);
+}
+
+/* BACKGROUND */
+
+.hero-background {
+    position: absolute;
+    inset: 0;
+
+    background:
+        radial-gradient(
+            ellipse at 15% 25%,
+            rgba(65, 105, 68, 0.45),
+            transparent 45%
+        ),
+        radial-gradient(
+            ellipse at 85% 75%,
+            rgba(218, 174, 86, 0.35),
+            transparent 40%
+        ),
+        linear-gradient(
+            115deg,
+            #142c23 0%,
+            #304b36 30%,
+            #765b43 65%,
+            #c3a35d 100%
+        );
+
+     animation: heroGradient 16s ease-in-out infinite alternate;
+}
+
+.hero-overlay {
+    position: absolute;
+    inset: 0;
+
+     background: linear-gradient(
+        90deg,
+        rgba(15, 31, 24, 0.48) 0%,
+        rgba(35, 39, 29, 0.25) 50%,
+        rgba(48, 36, 22, 0.08) 100%
+    );
+}
+
+/* SUBTLE GRADIENT MOVEMENT */
+
+@keyframes heroGradient {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    100% {
+        background-position: 100% 50%;
+    }
+}
+
+/* MAIN LAYOUT */
+
+.hero-main {
+    position: relative;
+    z-index: 2;
+
+    width: 100%;
+    max-width: 1150px;
+
+    margin: 0 auto;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+
+    align-items: center;
+    column-gap: 30px;
+}
+
+/* LEFT: TEXT */
+
+.hero-content {
+    width: 100%;
+    max-width: 650px;
+
+    margin-left: 0;
+}
+
+.eyebrow {
+    margin-bottom: 22px;
+
+    color: var(--gold);
+
+    font-size: 0.8rem;
+    font-weight: 600;
+
+    letter-spacing: 3px;
+    line-height: 1.8;
+}
+
+.hero-content h1 {
+    display: flex;
+    flex-direction: column;
+
+    margin: 0 0 25px;
+
+    font-family: var(--heading-font);
+    font-size: clamp(3.5rem, 6vw, 6rem);
+
+    line-height: 0.95;
+    
+}
+
+.hero-content h1 span {
+    color: var(--cream);
+}
+
+.hero-content h1 em {
+    color: var(--gold);
+
+    font-style: italic;
+}
+
+.hero-description {
+    max-width: 580px;
+
+    margin-bottom: 35px;
+
+    color: rgba(244, 234, 216, 0.88);
+
+    font-size: clamp(1.05rem, 1.3vw, 1.25rem);
+    line-height: 1.9;
+}
+
+
+/* =====================================
+   HERO BUTTONS
+===================================== */
+
+.hero-buttons {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+
+    flex-wrap: wrap;
+
+    width: fit-content;
+    max-width: 100%;
+
+    gap: 12px;
+}
+
+
+/* SHARED BUTTON STYLE */
+
+.hero-button {
+    display: inline-flex;
+    flex: 0 0 auto;
+
+    align-items: center;
+    justify-content: center;
+
+    width: fit-content;
+
+    gap: 12px;
+    padding: 15px 23px;
+
+    border-radius: 50px;
+
+    font-family: var(--body-font);
+    font-size: 0.9rem;
+    font-weight: 600;
+
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition:
+        background 0.3s ease,
+        color 0.3s ease,
+        transform 0.3s ease,
+        box-shadow 0.3s ease;
+}
+
+/* BUTTON ICON */
+
+.button-emoji {
+    display: inline-block;
+
+    font-size: 1.1rem;
+
+    transition: transform 0.3s ease;
+}
+
+.hero-button:hover .button-emoji {
+    transform: translate(3px, -3px);
+}
+
+.hero-button:hover {
+    transform: translateY(-4px);
+}
+
+/* PRIMARY BUTTON */
+
+.primary-button {
+    background: var(--gold);
+    color: var(--forest);
+
+    box-shadow:
+        0 8px 25px rgba(196, 164, 106, 0.2);
+}
+
+.primary-button:hover,
+.primary-button:focus-visible {
+    background: #dfc58f;
+    color: #252927;
+
+    box-shadow:
+        0 12px 30px rgba(196, 164, 106, 0.35);
+}
+
+/* SECONDARY BUTTON */
+
+.secondary-button {
+    background: rgba(244, 234, 216, 0.08);
+    color: var(--cream);
+
+    border: 1px solid rgba(244, 234, 216, 0.45);
+
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.secondary-button:hover {
+    background: rgba(244, 234, 216, 0.16);
+
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+
+
+
+/* =====================================
+   PREMIUM 3D HARDCOVER BOOK
+===================================== */
+
+.book-container {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    perspective: 1800px;
+    transform: translateX(-25px);
+}
+
+/* OUTER BOOK */
+.book-cover {
+    position: relative;
+
+    width: 100%;
+    max-width: 410px;
+    aspect-ratio: 1410 / 2000;
+
+    overflow: visible;
+    transform-style: preserve-3d;
+
+    cursor: pointer;
+    z-index: 1;
+
+    transition: transform 0.16s ease-out;
+}
+
+/* GROUND SHADOW */
+.book-shadow {
+    position: absolute;
+
+    width: 90%;
+    height: 92%;
+
+    top: 4%;
+    left: 4%;
+
+    background: rgba(0, 0, 0, 0.65);
+
+    filter: blur(25px);
+    border-radius: 12px;
+
+    opacity: 0.65;
+
+    pointer-events: none;
+    z-index: 0;
+
+    transform:
+        translate3d(
+            var(--shadow-x, 18px),
+            var(--shadow-y, 25px),
+            0
+        )
+        scale(var(--shadow-scale, 0.96));
+
+    transition: transform 0.3s ease-out;
+}
+
+
+/* =====================================
+   COMPLETE BOOK FLIP
+===================================== */
+
+.book-flipper {
+    position: absolute;
+    inset: 0;
+
+    transform-style: preserve-3d;
+
+    transition:
+        transform 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.book-cover.is-flipped .book-flipper {
+    transform: rotateY(180deg);
+}
+
+/* =====================================
+   FRONT AND BACK COVERS
+===================================== */
+
+.book-face {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    overflow: hidden;
+
+    border-radius: 5px 14px 14px 5px;
+
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.book-face img {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+}
+
+/* FRONT COVER */
+
+.book-front {
+    transform: translateZ(16px);
+}
+
+/* BACK COVER */
+
+.book-back {
+    transform: rotateY(180deg) translateZ(16px);
+}
+
+/* =====================================
+   RIGHT PAGE THICKNESS
+===================================== */
+
+.book-side {
+    position: absolute;
+
+    top: 10px;
+    right: -20px;
+
+    width: 40px;
+    height: calc(100% - 20px);
+
+    background: linear-gradient(
+        90deg,
+        #d8cdb7 0%,
+        #fffdf5 18%,
+        #f8f4e9 50%,
+        #e9dfcc 82%,
+        #c8b99e 100%
+    );
+
+    border-right: 2px solid #c5b697;
+    border-radius: 0 6px 6px 0;
+
+    transform: rotateY(90deg);
+    transform-origin: center center;
+
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.book-top {
+    position: absolute;
+
+    left: 8px;
+    top: -12px;
+
+    width: calc(100% - 16px);
+    height: 24px;
+
+    background: linear-gradient(
+        180deg,
+        #e5dac5 0%,
+        #f5f0e5 35%,
+        #fffdf5 75%,
+        #fffef8 100%
+    );
+
+    border-top: 2px solid #bbaa8c;
+    border-radius: 6px 6px 0 0;
+
+    transform: rotateX(90deg);
+    transform-origin: center center;
+
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* =====================================
+   BOTTOM PAGE THICKNESS
+===================================== */
+
+.book-bottom {
+    position: absolute;
+
+    left: 8px;
+    bottom: -9px;
+
+    width: calc(100% - 16px);
+    height: 24px;
+
+    background: linear-gradient(
+        180deg,
+        #fffef8 0%,
+        #fffdf5 25%,
+        #f5f0e5 65%,
+        #e5dac5 100%
+    );
+
+    border-bottom: 2px solid #bbaa8c;
+    border-radius: 0 0 6px 6px;
+
+    /* IMPORTANT: face the bottom outward */
+    transform: rotateX(-90deg);
+    transform-origin: center center;
+
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* LEFT BOOK SPINE */
+.book-spine {
+    position: absolute;
+    top: 0;
+    left: -16px;
+
+    width: 32px;
+    height: 100%;
+
+    background: radial-gradient(
+        ellipse at 50% 45%,
+        #d2b77e 0%,
+        #b3945e 35%,
+        #80613b 70%,
+        #493622 100%
+    );
+
+    transform: rotateY(-90deg);
+    transform-origin: center center;
+
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+
+
+/* =====================================
+   MOBILE RESPONSIVENESS
+===================================== */
+
+@media (max-width: 600px) {
+
+    .hero-buttons {
+        flex-direction: column;
+        align-items: flex-start;
+
+        gap: 18px;
+
+        width: 100%;
+    }
+
+    .hero-button {
+        width: fit-content;
+    }
+
+}
+
+/* Smaller conjunction in hero title */
+.hero-content h1 .title-conjunction {
+    display: inline-block;
+    font-size: 1em;
+    font-weight: 400;
+    font-style: italic;
+    text-align: center;
+    vertical-align: middle;
+    margin: 0 6px;
+    transform: translateX(-25%);
+}

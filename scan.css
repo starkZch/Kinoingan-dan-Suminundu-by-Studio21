@@ -1,0 +1,358 @@
+
+/* =========================================
+   KINOINGAN & SUMINUNDU
+   CHOOSE YOUR NARRATION
+========================================= */
+
+
+/* =========================================
+   1. GLOBAL STYLES
+========================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #F5F0DF;
+    color: #3F3928;
+    min-height: 100vh;
+}
+
+
+/* =========================================
+   2. MAIN CONTAINER
+========================================= */
+
+.narration-container {
+    width: 100%;
+    min-height: 100vh;
+
+    padding: 100px 8% 40px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    position: relative;
+    overflow: hidden;
+}
+
+
+/* =========================================
+   3. BACK BUTTON
+========================================= */
+
+.back-button {
+    position: absolute;
+    top: 35px;
+    left: 8%;
+
+    display: inline-block;
+
+    text-decoration: none;
+
+    color: #526344;
+
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+
+    transition: all 0.3s ease;
+}
+
+.back-button:hover {
+    color: #B28A32;
+    transform: translateX(-4px);
+}
+
+
+/* =========================================
+   4. HEADER
+========================================= */
+
+.narration-header {
+    width: 100%;
+    max-width: 750px;
+
+    text-align: center;
+
+    margin: 0 auto 55px;
+}
+
+.eyebrow {
+    color: #9B782E;
+
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+
+    letter-spacing: 4px;
+
+    margin-bottom: 20px;
+}
+
+.narration-header h1 {
+    font-size: clamp(36px, 5vw, 58px);
+
+    color: #40543A;
+
+    margin-bottom: 22px;
+}
+
+.description {
+    font-family: Arial, sans-serif;
+
+    color: #786F5C;
+
+    font-size: 17px;
+    line-height: 1.9;
+}
+
+
+/* =========================================
+   5. LANGUAGE SECTION
+========================================= */
+
+.language-section {
+    width: 100%;
+    max-width: 1000px;
+
+    margin: 0 auto;
+
+    text-align: center;
+}
+
+.language-section h2 {
+    font-size: 25px;
+
+    color: #594A32;
+
+    margin-bottom: 35px;
+}
+
+
+/* =========================================
+   6. LANGUAGE CARDS
+========================================= */
+
+.language-options {
+    width: 100%;
+
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+
+    gap: 22px;
+}
+
+.language-card {
+    position: relative;
+
+    background: #FFFDF5;
+
+    border: 1px solid #DDD2B7;
+    border-radius: 14px;
+
+    padding: 40px 20px;
+
+    min-height: 230px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+
+    color: #3F3928;
+
+    transition: all 0.3s ease;
+}
+
+
+/* CARD HOVER */
+
+.language-card:hover {
+    background: #E9EBD9;
+
+    border-color: #72835C;
+
+    transform: translateY(-7px);
+
+    box-shadow:
+        0 12px 25px rgba(65, 75, 49, 0.12);
+}
+
+
+/* =========================================
+   7. LANGUAGE SYMBOL
+========================================= */
+
+.language-symbol {
+    width: 65px;
+    height: 65px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background: #E7D69F;
+
+    color: #594A32;
+
+    font-family: Arial, sans-serif;
+    font-size: 17px;
+    font-weight: bold;
+
+    margin-bottom: 22px;
+}
+
+
+/* =========================================
+   8. LANGUAGE TEXT
+========================================= */
+
+.language-name {
+    font-size: 22px;
+    font-weight: bold;
+
+    color: #40543A;
+
+    margin-bottom: 10px;
+}
+
+.language-description {
+    font-family: Arial, sans-serif;
+
+    font-size: 13px;
+
+    color: #897D65;
+}
+
+
+/* =========================================
+   9. LANGUAGE ARROW
+========================================= */
+
+.language-arrow {
+    position: absolute;
+
+    right: 20px;
+    bottom: 18px;
+
+    font-size: 20px;
+
+    color: #9B782E;
+}
+
+
+/* =========================================
+   10. FOOTER
+========================================= */
+
+.narration-footer {
+    width: 100%;
+
+    text-align: center;
+
+    margin-top: 65px;
+
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+
+    color: #998C72;
+
+    line-height: 1.7;
+}
+
+
+/* =========================================
+   11. RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 768px) {
+
+    .narration-container {
+        padding: 100px 6% 35px;
+    }
+
+
+    /* BACK BUTTON */
+
+    .back-button {
+        top: 30px;
+        left: 6%;
+    }
+
+
+    /* HEADER */
+
+    .narration-header {
+        margin-bottom: 40px;
+    }
+
+    .narration-header h1 {
+        font-size: clamp(34px, 8vw, 44px);
+    }
+
+    .description {
+        font-size: 15px;
+    }
+
+
+    /* LANGUAGE SECTION */
+
+    .language-section h2 {
+        font-size: 22px;
+        margin-bottom: 25px;
+    }
+
+
+    /* LANGUAGE CARDS */
+
+    .language-options {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .language-card {
+        min-height: 180px;
+        padding: 30px 20px;
+    }
+
+
+    /* FOOTER */
+
+    .narration-footer {
+        margin-top: 45px;
+    }
+
+}
+
+
+/* =========================================
+   12. SMALL MOBILE SCREENS
+========================================= */
+
+@media (max-width: 400px) {
+
+    .narration-container {
+        padding-left: 5%;
+        padding-right: 5%;
+    }
+
+    .narration-header h1 {
+        font-size: 32px;
+    }
+
+    .language-card {
+        min-height: 165px;
+    }
+
+}

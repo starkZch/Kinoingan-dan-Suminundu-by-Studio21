@@ -1,0 +1,277 @@
+/* =====================================
+   HOW TO USE AR
+===================================== */
+
+.how-section {
+    position: relative;
+    min-height: 100vh;
+
+    padding: 110px 7%;
+
+    background:
+        linear-gradient(
+            135deg,
+            #263D32,
+            #1D3028 55%,
+            #392F23
+        );
+
+    color: #F1E7D2;
+}
+
+
+/* =====================================
+   MAIN CONTAINER
+===================================== */
+
+.how-container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+
+/* =====================================
+   SECTION INTRO
+===================================== */
+
+.how-intro {
+    text-align: center;
+    margin-bottom: 65px;
+}
+
+.how-intro h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(50px, 5vw, 76px);
+    font-weight: 500;
+
+    color: #E8D5A9;
+
+    margin: 0;
+}
+
+/* =====================================
+   INSTRUCTION GRID
+===================================== */
+
+.how-grid {
+    display: grid;
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 28px;
+}
+
+
+/* =====================================
+   INSTRUCTION CARDS
+===================================== */
+
+.how-card {
+    position: relative;
+
+    padding: 42px 30px;
+
+    min-height: 290px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+
+    background: rgba(255, 255, 255, 0.055);
+
+    border: 1px solid rgba(217, 182, 111, 0.35);
+    border-radius: 12px;
+
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.12),
+        inset 0 0 20px rgba(255, 255, 255, 0.015);
+
+    transition:
+        transform 0.3s ease,
+        background 0.3s ease,
+        border-color 0.3s ease;
+}
+
+.how-card:hover {
+    transform: translateY(-8px);
+
+    background: rgba(255, 255, 255, 0.09);
+
+    border-color: #D9B66F;
+}
+
+
+/* FEATURED CARD */
+
+.how-card--featured {
+    border-color: rgba(217, 182, 111, 0.7);
+}
+
+
+/* =====================================
+   ICONS
+===================================== */
+
+.how-icon {
+    font-size: 38px;
+    margin-bottom: 22px;
+
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.2));
+}
+
+
+/* =====================================
+   CARD TEXT
+===================================== */
+
+.how-card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 27px;
+    font-weight: 600;
+
+    color: #E8D5A9;
+
+    margin: 0 0 14px;
+}
+
+.how-card p {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    line-height: 1.9;
+
+    color: #D2C7AD;
+
+    margin: 0;
+    max-width: 310px;
+}
+
+
+/* =====================================
+   START BUTTON
+===================================== */
+
+.how-button {
+    display: flex;
+    justify-content: center;
+
+    margin-top: 55px;
+}
+
+.how-btn {
+    /* Keep all your existing button properties */
+
+    box-shadow:
+        0 0 8px rgba(217, 182, 111, 0.18),
+        0 0 16px rgba(217, 182, 111, 0.10),
+        0 4px 14px rgba(0, 0, 0, 0.18);
+
+    transition: all 0.35s ease;
+}
+
+.how-btn:hover {
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 0 10px rgba(217, 182, 111, 0.30),
+        0 0 22px rgba(217, 182, 111, 0.18),
+        0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+/* =====================================
+   SCAN NOW BUTTON
+===================================== */
+
+.how-button {
+    display: flex;
+    justify-content: center;
+    margin-top: 55px;
+}
+
+.how-btn {
+    display: inline-block;
+
+    padding: 16px 42px;
+
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+
+    color: #263D32;
+
+    background: linear-gradient(
+        135deg,
+        #F3E2B8,
+        #D9B66F,
+        #C49A50
+    );
+
+    text-decoration: none;
+    border-radius: 50px;
+
+    box-shadow:
+        0 0 12px rgba(217, 182, 111, 0.35),
+        0 0 25px rgba(217, 182, 111, 0.2),
+        0 5px 18px rgba(0, 0, 0, 0.2);
+
+    transition: all 0.35s ease;
+}
+
+.how-btn:hover {
+    transform: translateY(-4px);
+
+    box-shadow:
+        0 0 15px rgba(243, 226, 184, 0.7),
+        0 0 35px rgba(217, 182, 111, 0.55),
+        0 0 55px rgba(217, 182, 111, 0.25),
+        0 8px 22px rgba(0, 0, 0, 0.25);
+}
+
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 900px) {
+
+    .how-grid {
+        gap: 18px;
+    }
+
+    .how-card {
+        padding: 35px 20px;
+    }
+
+    .how-card h3 {
+        font-size: 23px;
+    }
+
+}
+
+@media (max-width: 750px) {
+
+    .how-section {
+        padding: 80px 7%;
+    }
+
+    .how-intro {
+        margin-bottom: 40px;
+    }
+
+    .how-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .how-card {
+        min-height: 240px;
+    }
+
+    .how-button {
+        margin-top: 40px;
+    }
+
+}
