@@ -1,10 +1,39 @@
-
-/* =====================================
+/* 
    KINOINGAN & SUMINUNDU
    GLOBAL STYLES
-===================================== */
+ */
 
-/* RESET */
+/* 1. COLOUR VARIABLES */
+
+:root {
+    /* Global colours */
+    --forest: #172b24;
+    --forest-light: #304b3a;
+    --earth: #765b43;
+    --gold: #c4a46a;
+    --ivory: #e9dfc9;
+    --cream: #f4ead8;
+    --charcoal: #252927;
+    --muted: #8d897d;
+
+    /* Typography */
+    --heading-font: 'Cormorant Garamond', serif;
+    --body-font: 'DM Sans', sans-serif;
+
+    /* Viewer colours */
+    --viewer-forest: #172b24;
+    --viewer-moss: #304b3a;
+    --viewer-brown: #765b43;
+    --viewer-gold: #c4a46a;
+    --viewer-ivory: #e9dfc9;
+    --viewer-cream: #f4ead8;
+
+    --viewer-glass: rgba(23, 43, 36, 0.88);
+    --viewer-border: rgba(196, 164, 106, 0.65);
+}
+
+
+/* 2. RESET */
 
 * {
     margin: 0;
@@ -18,9 +47,9 @@ html {
 }
 
 body {
-    font-family: 'DM Sans', sans-serif;
-    background: #e9dfc9;
-    color: #252927;
+    font-family: var(--body-font);
+    background: var(--ivory);
+    color: var(--charcoal);
     overflow-x: hidden;
 }
 
@@ -41,29 +70,7 @@ select {
 }
 
 
-/* COLOUR VARIABLES */
-
-:root {
-
-    --forest: #172b24;
-    --forest-light: #304b3a;
-
-    --earth: #765b43;
-    --gold: #c4a46a;
-
-    --ivory: #e9dfc9;
-    --cream: #f4ead8;
-
-    --charcoal: #252927;
-    --muted: #8d897d;
-
-    --heading-font: 'Cormorant Garamond', serif;
-    --body-font: 'DM Sans', sans-serif;
-
-}
-
-
-/* TYPOGRAPHY */
+/* 3. TYPOGRAPHY */
 
 h1,
 h2,
@@ -86,7 +93,7 @@ p {
 }
 
 
-/* GENERAL SECTIONS */
+/*  4. GENERAL SECTIONS */
 
 .section-padding {
     padding: 110px 9%;
@@ -99,9 +106,9 @@ p {
 }
 
 .section-heading h2 {
+    margin: 15px 0;
     font-size: clamp(2.3rem, 5vw, 4rem);
     color: var(--forest);
-    margin: 15px 0;
 }
 
 .section-heading > p:last-child {
@@ -111,26 +118,17 @@ p {
 }
 
 
-
-
-
-/* =====================================
-   NAVIGATION HEADER
-===================================== */
-
-/* HEADER */
+/* 5. NAVIGATION HEADER */
 
 .site-header {
     position: fixed;
     top: 0;
     left: 0;
-
-    width: 100%;
     z-index: 1000;
 
+    width: 100%;
     padding: 18px 5%;
 
-    /* FROSTED GLASS */
     background: rgba(23, 43, 36, 0.78);
 
     backdrop-filter: blur(24px) saturate(140%);
@@ -145,8 +143,7 @@ p {
 }
 
 
-
-/* NAVBAR LAYOUT */
+/* NAVBAR */
 
 .navbar {
     display: flex;
@@ -155,8 +152,8 @@ p {
 
     width: 100%;
     max-width: 1450px;
-    margin: 0 auto;
 
+    margin: 0 auto;
     gap: 20px;
 }
 
@@ -167,7 +164,6 @@ p {
     font-family: var(--heading-font);
     font-size: 1.35rem;
     font-weight: 600;
-
     letter-spacing: 2px;
 
     color: var(--cream);
@@ -206,7 +202,8 @@ p {
     transition: color 0.3s ease;
 }
 
-/* NORMAL NAVIGATION HOVER */
+
+/* NAVIGATION HOVER */
 
 .nav-links a:not(.scan-button)::after {
     content: "";
@@ -234,7 +231,6 @@ p {
 
 /* SCAN NOW BUTTON */
 
-
 .nav-links .scan-button {
     display: inline-flex;
     align-items: center;
@@ -246,8 +242,6 @@ p {
     background: var(--gold);
 
     border: 1px solid var(--gold);
-
-    /* ROUND EDGES */
     border-radius: 30px;
 
     font-weight: 700;
@@ -259,10 +253,8 @@ p {
     transition: all 0.35s ease;
 }
 
-
 .nav-links .scan-button:hover {
     color: var(--forest);
-
     transform: translateY(-2px);
 
     box-shadow:
@@ -272,7 +264,7 @@ p {
 }
 
 
-/* LANGUAGE TOGGLE */
+/* 6. LANGUAGE TOGGLE */
 
 .language-selector {
     position: relative;
@@ -284,7 +276,6 @@ p {
     height: 38px;
 
     padding: 4px;
-
     flex-shrink: 0;
 
     background: rgba(255, 255, 255, 0.1);
@@ -295,8 +286,6 @@ p {
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
-
-/* LANGUAGE BUTTONS */
 
 .language-option {
     position: relative;
@@ -323,6 +312,7 @@ p {
     color: var(--forest);
 }
 
+
 /* SLIDING INDICATOR */
 
 .language-selector::before {
@@ -345,15 +335,12 @@ p {
     transform: translateX(100%);
 }
 
-/* HIDE ORIGINAL SELECT */
-
 .language-selector select {
     display: none;
 }
 
 
-
-/* BUTTONS */
+/* 7. GENERAL BUTTONS */
 
 .explore-button {
     display: inline-flex;
@@ -361,9 +348,9 @@ p {
     justify-content: center;
     gap: 18px;
 
-    border: 1px solid rgba(233, 223, 201, 0.65);
-
     padding: 15px 24px;
+
+    border: 1px solid rgba(233, 223, 201, 0.65);
 
     color: var(--cream);
     font-size: 0.72rem;
@@ -390,6 +377,7 @@ p {
     gap: 15px;
 
     padding-bottom: 7px;
+
     border-bottom: 1px solid var(--gold);
 
     color: var(--forest);
@@ -408,10 +396,11 @@ p {
 .outline-button {
     display: inline-block;
 
-    border: 1px solid var(--gold);
-    color: var(--forest);
-
     padding: 15px 25px;
+
+    border: 1px solid var(--gold);
+
+    color: var(--forest);
 
     font-size: 0.72rem;
     font-weight: 600;
@@ -427,23 +416,23 @@ p {
 }
 
 .center-button {
-    text-align: center;
     margin-top: 55px;
+    text-align: center;
 }
 
 
-/* FOOTER */
+/* 8. FOOTER */
 
 .site-footer {
+    padding: 65px 9% 25px;
+
     background: var(--forest);
     color: var(--cream);
-
-    padding: 65px 9% 25px;
 }
 
 .footer-main {
-    text-align: center;
     padding-bottom: 45px;
+    text-align: center;
 }
 
 .footer-logo {
@@ -454,9 +443,10 @@ p {
 }
 
 .footer-main p {
+    margin-top: 12px;
+
     color: #b8b6a9;
     font-size: 0.85rem;
-    margin-top: 12px;
 }
 
 .footer-bottom {
@@ -464,8 +454,9 @@ p {
     justify-content: space-between;
     align-items: center;
 
-    border-top: 1px solid rgba(233, 223, 201, 0.2);
     padding-top: 25px;
+
+    border-top: 1px solid rgba(233, 223, 201, 0.2);
 
     font-size: 0.68rem;
     letter-spacing: 1px;
@@ -479,15 +470,18 @@ p {
 .footer-message {
     max-width: 750px;
     margin: 0 auto;
+
+    color: #E8E0D0;
+
     font-size: 15px;
     line-height: 1.8;
-    color: #E8E0D0;
     text-align: center;
 
     transform: translateX(20px);
 }
 
-/* SCROLL REVEAL */
+
+/*  9. SCROLL REVEAL */
 
 .reveal {
     opacity: 0;
@@ -503,32 +497,12 @@ p {
 }
 
 
-
-
-/* =========================================================
+/*
    KINOINGAN & SUMINUNDU
    FULLSCREEN 3D MODEL VIEWER
-   EARTHY COLOUR THEME
-========================================================= */
+*/
 
-/* COLOUR VARIABLES */
-
-:root {
-    --viewer-forest: #172b24;
-    --viewer-moss: #304b3a;
-    --viewer-brown: #765b43;
-    --viewer-gold: #c4a46a;
-    --viewer-ivory: #e9dfc9;
-    --viewer-cream: #f4ead8;
-
-    --viewer-glass: rgba(23, 43, 36, 0.88);
-    --viewer-border: rgba(196, 164, 106, 0.65);
-}
-
-
-/* =========================================================
-   1. PAGE
-========================================================= */
+/* 10. VIEWER PAGE */
 
 .viewer-page {
     width: 100%;
@@ -542,16 +516,15 @@ p {
     overflow: hidden;
 
     background: linear-gradient(
-    135deg,
-    #304b3a 0%,
-    #263a2d 40%,
-    #172b24 72%,
-    #493725 100%
+        135deg,
+        #304b3a 0%,
+        #263a2d 40%,
+        #172b24 72%,
+        #493725 100%
     );
-    color: var(--viewer-cream);
 
+    color: var(--viewer-cream);
     font-family: Arial, sans-serif;
-    box-sizing: border-box;
 }
 
 .viewer-page * {
@@ -559,9 +532,7 @@ p {
 }
 
 
-/* =========================================================
-   2. MAIN CONTAINER
-========================================================= */
+/* 11. MAIN CONTAINER */
 
 .viewer-container {
     position: relative;
@@ -580,14 +551,11 @@ p {
 }
 
 
-/* =========================================================
-   3. FULLSCREEN 3D CANVAS
-========================================================= */
+/* 12. VIEWER DISPLAY */
 
 .viewer-display {
     position: fixed;
     inset: 0;
-
     z-index: 0;
 
     width: 100vw;
@@ -599,62 +567,120 @@ p {
 
     border: none;
     outline: none;
-    box-shadow: none;
     border-radius: 0;
 
     background: transparent;
+    box-shadow: none;
 
     overflow: hidden;
-
     pointer-events: auto;
 }
 
+
+/* MODEL CONTAINER */
+
 #model-container {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    isolation: isolate;
 
     width: 100%;
     height: 100%;
-
-    margin: 0;
-    padding: 0;
-
-    border: none;
-    outline: none;
-    box-shadow: none;
-    border-radius: 0;
-
-    background: transparent;
 
     overflow: hidden;
 }
 
-#model-container canvas {
-    display: block;
+
+/* 13. CAMERA BACKGROUND */
+
+#camera-feed {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+
+    display: none;
 
     width: 100%;
     height: 100%;
 
-    border: none;
-    outline: none;
-    box-shadow: none;
-
-    background: transparent;
-
-    touch-action: none;
+    object-fit: cover;
 }
 
 
-/* =========================================================
-   4. LOADING MESSAGE
-========================================================= */
+/* CAMERA STATUS MESSAGE */
+
+#camera-message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 5;
+
+    width: max-content;
+    max-width: calc(100% - 40px);
+
+    padding: 12px 20px;
+
+    transform: translate(-50%, -50%);
+
+    background: rgba(30, 35, 25, 0.85);
+    color: #ffffff;
+
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+
+    border-radius: 20px;
+
+    backdrop-filter: blur(10px);
+
+    pointer-events: none;
+
+    opacity: 0;
+    visibility: hidden;
+
+    transition: opacity 0.5s ease,
+                visibility 0.5s ease;
+}
+
+#camera-message.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+
+/* CAMERA BUTTONS */
+
+#camera-toggle,
+#camera-switch {
+    cursor: pointer;
+}
+
+#camera-toggle:disabled,
+#camera-switch:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+
+/*  14. THREE.JS CANVAS */
+
+#model-container canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    width: 100%;
+    height: 100%;
+
+    background: transparent;
+}
+
+
+/* 15. LOADING MESSAGE */
 
 #loading-message {
     position: absolute;
-
     top: 50%;
     left: 50%;
-
     z-index: 5;
 
     transform: translate(-50%, -50%);
@@ -663,54 +689,48 @@ p {
 
     font-size: 15px;
     letter-spacing: 1px;
-
     text-align: center;
 
     pointer-events: none;
 }
 
 
-/* =========================================================
-   5. HEADER
-========================================================= */
+/* 16. VIEWER HEADER */
 
 .viewer-header {
     position: relative;
     z-index: 3;
 
     display: grid;
-
     grid-template-columns: 50px 1fr 150px;
 
     align-items: center;
-
-    gap: 15px;
 
     width: 100%;
 
     margin: 0;
     padding: 0;
+    gap: 15px;
 
     pointer-events: none;
 }
 
+
+/* BACK BUTTON */
+
 .viewer-back {
-    width: 42px;
-    height: 42px;
-
     display: flex;
-
     align-items: center;
     justify-content: center;
+
+    width: 42px;
+    height: 42px;
 
     border: 1px solid var(--viewer-border);
     border-radius: 10px;
 
     background: var(--viewer-glass);
-
     color: var(--viewer-cream);
-
-    text-decoration: none;
 
     font-size: 25px;
 
@@ -721,33 +741,31 @@ p {
 
 .viewer-back:hover {
     background: var(--viewer-gold);
-
     color: var(--viewer-forest);
 
     box-shadow: 0 0 15px rgba(196, 164, 106, 0.4);
 }
 
+
+/* MODEL NUMBER */
+
 .viewer-header h2 {
     margin: 0;
 
-    text-align: center;
+    color: var(--viewer-cream);
 
     font-size: 20px;
     letter-spacing: 3px;
-
-    color: var(--viewer-cream);
+    text-align: center;
 
     text-shadow: 0 2px 10px #172b24;
 }
 
 
-/* =========================================================
-   6. LANGUAGE AND SOUND
-========================================================= */
+/* 17. LANGUAGE & SOUND CONTROLS */
 
 .viewer-settings {
     display: flex;
-
     justify-content: flex-end;
     align-items: center;
 
@@ -764,7 +782,6 @@ p {
     border-radius: 9px;
 
     background: var(--viewer-glass);
-
     color: var(--viewer-cream);
 
     cursor: pointer;
@@ -772,7 +789,6 @@ p {
 
 #language-select {
     padding: 0 10px;
-
     font-size: 13px;
 }
 
@@ -795,26 +811,21 @@ p {
 }
 
 
-/* =========================================================
-   7. MODEL NAVIGATION
-========================================================= */
+/*18. MODEL NAVIGATION */
 
 .model-navigation {
     position: relative;
     z-index: 3;
 
     display: flex;
-
     flex-wrap: wrap;
-
     justify-content: center;
-
-    gap: 10px;
 
     width: 100%;
 
     margin: 25px auto 0;
     padding: 0;
+    gap: 10px;
 
     pointer-events: auto;
 }
@@ -827,7 +838,6 @@ p {
     border-radius: 9px;
 
     background: var(--viewer-glass);
-
     color: var(--viewer-cream);
 
     font-size: 14px;
@@ -839,7 +849,6 @@ p {
 
 .model-button:hover:not(:disabled) {
     background: var(--viewer-moss);
-
     border-color: var(--viewer-gold);
 
     transform: translateY(-2px);
@@ -847,11 +856,9 @@ p {
 
 .model-button.active {
     background: var(--viewer-gold);
-
     border-color: var(--viewer-gold);
 
     color: var(--viewer-forest);
-
     font-weight: 700;
 
     box-shadow: 0 0 13px rgba(196, 164, 106, 0.4);
@@ -859,57 +866,54 @@ p {
 
 .model-button:disabled {
     opacity: 0.3;
-
     cursor: not-allowed;
 }
 
 
-/* =========================================================
-   8. BOTTOM MODEL CONTROLS
-========================================================= */
+/*19. BOTTOM MODEL CONTROLS*/
 
 .viewer-controls {
     position: fixed;
-
     left: 50%;
     bottom: 65px;
-
     z-index: 4;
 
-    transform: translateX(-50%);
-
     display: flex;
-
     justify-content: center;
     align-items: center;
-
-    gap: 35px;
 
     width: max-content;
 
     margin: 0;
     padding: 0;
+    gap: 35px;
+
+    transform: translateX(-50%);
 
     pointer-events: auto;
 }
 
+
+/* SHARED BUTTON STYLES */
+
 .viewer-arrow,
 .viewer-play {
     display: flex;
-
     align-items: center;
     justify-content: center;
 
     border: 1px solid var(--viewer-border);
 
     background: var(--viewer-glass);
-
     color: var(--viewer-cream);
 
     cursor: pointer;
 
     transition: 0.3s;
 }
+
+
+/* PREVIOUS / NEXT BUTTONS */
 
 .viewer-arrow {
     width: 48px;
@@ -920,117 +924,73 @@ p {
     font-size: 17px;
 }
 
-.viewer-play {
-    width: 65px;
-    height: 65px;
-
-    border-radius: 50%;
-
-    background: var(--viewer-gold);
-
-    border-color: var(--viewer-gold);
-
-    color: var(--viewer-forest);
-
-    font-size: 23px;
-
-    box-shadow: 0 0 18px rgba(196, 164, 106, 0.3);
-}
-
 .viewer-arrow:hover {
     background: var(--viewer-gold);
-
     color: var(--viewer-forest);
 
     transform: scale(1.08);
 }
 
-.viewer-play:hover {
-    background: var(--viewer-cream);
 
-    border-color: var(--viewer-cream);
-
-    transform: scale(1.08);
-}
-
-
-/* =========================================================
-   9. NARRATION STATUS
-========================================================= */
-
-.narration-status {
-    position: fixed;
-
-    left: 50%;
-    bottom: 20px;
-
-    z-index: 4;
-
-    transform: translateX(-50%);
-
-    width: 90%;
-
-    margin: 0;
-    padding: 0;
-
-    text-align: center;
-
-    color: var(--viewer-gold);
-
-    font-size: 13px;
-    letter-spacing: 0.5px;
-
-    text-shadow: 0 2px 8px #172b24;
-
-    pointer-events: none;
-}
-
-
-/* =========================================================
-   NARRATION CONTROL + CIRCULAR AUDIO PROGRESS
-========================================================= */
+/*
+   20. NARRATION CONTROL
+ */
 
 .narration-control {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+
     gap: 9px;
 }
 
-/* PLAY BUTTON */
+
+/* PLAY / PAUSE BUTTON */
 
 .viewer-play {
     position: relative;
-
-    width: 68px;
-    height: 68px;
-
-    min-width: 68px;
-    min-height: 68px;
-
-    padding: 0;
 
     display: flex;
     align-items: center;
     justify-content: center;
 
+    width: 68px;
+    height: 68px;
+    min-width: 68px;
+    min-height: 68px;
+
+    padding: 0;
+
     border: none;
     border-radius: 50%;
 
-    background: #172b24;
-    color: #f4ead8;
+    background: var(--viewer-forest);
+    color: var(--viewer-cream);
 
-    cursor: pointer;
+    font-size: 23px;
+
+    box-shadow: 0 0 18px rgba(196, 164, 106, 0.3);
 
     overflow: visible;
 }
+
+.viewer-play:hover {
+    background: var(--viewer-moss);
+    color: var(--viewer-cream);
+
+    transform: scale(1.04);
+}
+
+.viewer-play:active {
+    transform: scale(0.96);
+}
+
 
 /* CIRCULAR PROGRESS SVG */
 
 .progress-ring {
     position: absolute;
-
     inset: 0;
 
     width: 100%;
@@ -1041,25 +1001,24 @@ p {
     pointer-events: none;
 }
 
-/* BACKGROUND CIRCLE */
+
+/* PROGRESS RING BACKGROUND */
 
 .progress-ring-bg {
     fill: none;
 
     stroke: rgba(196, 164, 106, 0.25);
-
     stroke-width: 4;
 }
 
-/* GOLD PROGRESS CIRCLE */
+
+/* GOLD PROGRESS RING */
 
 .progress-ring-fill {
     fill: none;
 
-    stroke: #c4a46a;
-
+    stroke: var(--viewer-gold);
     stroke-width: 4;
-
     stroke-linecap: round;
 
     stroke-dasharray: 282.74;
@@ -1068,17 +1027,17 @@ p {
     transition: stroke-dashoffset 0.15s linear;
 }
 
+
 /* PLAY / PAUSE ICON */
 
 #play-icon {
     position: relative;
-
     z-index: 2;
 
     font-size: 21px;
-
     line-height: 1;
 }
+
 
 /* AUDIO DURATION */
 
@@ -1089,34 +1048,50 @@ p {
 
     gap: 5px;
 
-    font-family: 'DM Sans', sans-serif;
-
+    font-family: var(--body-font);
     font-size: 11px;
-
     letter-spacing: 1px;
 
-    color: #e9dfc9;
+    color: var(--viewer-ivory);
 }
 
 .duration-divider {
-    color: #c4a46a;
-}
-
-/* HOVER EFFECT */
-
-.viewer-play:hover {
-    background: #304b3a;
-    transform: scale(1.04);
-}
-
-.viewer-play:active {
-    transform: scale(0.96);
+    color: var(--viewer-gold);
 }
 
 
-/* =========================================================
-   10. MOBILE RESPONSIVE
-========================================================= */
+/*
+   21. NARRATION STATUS
+*/
+
+.narration-status {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 4;
+
+    width: 90%;
+
+    margin: 0;
+    padding: 0;
+
+    transform: translateX(-50%);
+
+    color: var(--viewer-gold);
+
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    text-align: center;
+
+    text-shadow: 0 2px 8px #172b24;
+
+    pointer-events: none;
+}
+
+
+/*
+   22. MOBILE RESPONSIVE
+ */
 
 @media (max-width: 600px) {
 
@@ -1137,6 +1112,7 @@ p {
     .viewer-back {
         width: 38px;
         height: 38px;
+
         font-size: 22px;
     }
 
@@ -1160,13 +1136,14 @@ p {
     }
 
     .model-navigation {
-        gap: 6px;
         margin-top: 20px;
+        gap: 6px;
     }
 
     .model-button {
         width: 40px;
         height: 36px;
+
         font-size: 11px;
     }
 
@@ -1183,6 +1160,10 @@ p {
     .viewer-play {
         width: 58px;
         height: 58px;
+
+        min-width: 58px;
+        min-height: 58px;
+
         font-size: 20px;
     }
 
@@ -1193,9 +1174,9 @@ p {
 }
 
 
-/* =========================================================
-   11. SMALL SCREEN HEIGHT
-========================================================= */
+/* 
+   23. SMALL SCREEN HEIGHT
+ */
 
 @media (max-height: 500px) {
 
@@ -1215,4 +1196,3 @@ p {
         bottom: 8px;
     }
 }
-
