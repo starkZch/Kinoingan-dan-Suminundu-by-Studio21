@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -10,7 +9,7 @@
 
     <link rel="stylesheet" href="style.css">
 
-    <!-- Three.js module configuration -->
+    <!-- Three.js Configuration -->
     <script type="importmap">
     {
         "imports": {
@@ -46,13 +45,30 @@
                     <option value="dusun">DUSUN</option>
                 </select>
 
-                <!-- MUTE BUTTON -->
+                <!-- SOUND TOGGLE -->
                 <button
                     id="sound-toggle"
                     type="button"
                     title="Mute narration"
                     aria-label="Mute narration">
                     &#128266;
+                </button>
+
+                <!-- CAMERA CONTROLS -->
+                <button
+                    id="camera-toggle"
+                    type="button"
+                    aria-label="Start camera">
+                    📷
+                </button>
+
+                <button
+                    id="camera-switch"
+                    type="button"
+                    aria-label="Switch camera"
+                    title="Switch front/back camera"
+                    disabled>
+                    🔄
                 </button>
 
             </div>
@@ -66,11 +82,11 @@
             <button class="model-button active" data-model="1">01</button>
             <button class="model-button" data-model="2">02</button>
             <button class="model-button" data-model="3">03</button>
-            <button class="model-button" data-model="4" disabled>04</button>
+            <button class="model-button" data-model="4">04</button>
             <button class="model-button" data-model="5" disabled>05</button>
             <button class="model-button" data-model="6">06</button>
             <button class="model-button" data-model="7" disabled>07</button>
-            <button class="model-button" data-model="8" disabled>08</button>
+            <button class="model-button" data-model="8">08</button>
             <button class="model-button" data-model="9">09</button>
             <button class="model-button" data-model="10" disabled>10</button>
             <button class="model-button" data-model="11">11</button>
@@ -84,8 +100,23 @@
 
             <div id="model-container">
 
+                <!-- CAMERA BACKGROUND -->
+                <video
+                    id="camera-feed"
+                    autoplay
+                    muted
+                    playsinline>
+                </video>
+
+                <!-- MODEL LOADING MESSAGE -->
                 <div id="loading-message">
                     Loading 3D Model...
+                </div>
+
+                <!-- CAMERA STATUS MESSAGE -->
+                <div id="camera-message">
+                    Camera is currently off.
+                    Press the camera button to begin.
                 </div>
 
             </div>
@@ -115,7 +146,7 @@
                     type="button"
                     aria-label="Play narration">
 
-                    <!-- CIRCULAR PROGRESS RING -->
+                    <!-- PROGRESS RING -->
                     <svg
                         class="progress-ring"
                         viewBox="0 0 100 100"
@@ -175,7 +206,7 @@
         </p>
 
 
-        <!-- AUDIO -->
+        <!-- NARRATION AUDIO -->
         <audio id="narration-audio" preload="auto"></audio>
 
     </main>
@@ -185,5 +216,4 @@
     <script type="module" src="viewer.js"></script>
 
 </body>
-
 </html>
