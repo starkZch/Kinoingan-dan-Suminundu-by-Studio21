@@ -413,40 +413,40 @@ scene.add(placementGroup);
    13. AR RETICLE
 ============================================================ */
 
-// Gold ring displayed when a surface is detected.
+// Larger gold surface indicator.
 
 const reticleGeometry = new THREE.RingGeometry(
-    0.12,
-    0.16,
+    0.17,
+    0.22,
     64
 );
 
 reticleGeometry.rotateX(-Math.PI / 2);
 
+const reticleMaterial = new THREE.MeshBasicMaterial({
 
-const reticleMaterial =
-    new THREE.MeshBasicMaterial({
+    color: 0xd9b46a,
 
-        color: 0xd9b46a,
+    side: THREE.DoubleSide,
 
-        side: THREE.DoubleSide,
+    depthTest: false,
 
-        depthTest: false
+    depthWrite: false,
 
-    });
+    transparent: true,
 
+    opacity: 1
+
+});
 
 const reticle = new THREE.Mesh(
-
     reticleGeometry,
-
     reticleMaterial
-
 );
 
 reticle.matrixAutoUpdate = false;
 
-reticle.renderOrder = 10;
+reticle.renderOrder = 999;
 
 reticle.visible = false;
 
@@ -1740,59 +1740,72 @@ function placeModelOnSurface() {
 
 
 
+
 /* ============================================================
-   39. UPDATE WEBXR SURFACE DETECTION
+   39. WEBXR SURFACE DETECTION
 ============================================================ */
 
 function updateHitTest(frame) {
 
-    if (!isARActive || !hitTestSource || !localReferenceSpace) {
+    if (!isARActive || !frame || !hitTestSource) {
         reticle.visible = false;
         return;
     }
 
-    const results = frame.getHitTestResults(hitTestSource);
+    // Always obtain the current rendering reference space.
+    const referenceSpace = renderer.xr.getReferenceSpace();
 
-    if (!results || results.length === 0) {
+    if (!referenceSpace) {
+        reticle.visible = false;
+        return;
+    }
+
+    // Request detected real-world surfaces.
+    const hitResults = frame.getHitTestResults(hitTestSource);
+
+    if (!hitResults || hitResults.length === 0) {
 
         reticle.visible = false;
 
         if (placementMessage && !hasPlacedModel) {
             placementMessage.textContent =
-                "Move your phone slowly to find a flat surface.";
+                "Scanning... Move your phone slowly across a flat surface.";
         }
 
         return;
     }
 
-    const hit = results[0];
+    // Use the closest detected surface.
+    const hit = hitResults[0];
 
-    const pose = hit.getPose(localReferenceSpace);
+    const pose = hit.getPose(referenceSpace);
 
     if (!pose) {
         reticle.visible = false;
         return;
     }
 
-    // Apply the real-world surface transformation.
+    // Apply the detected surface transformation.
     reticle.matrix.fromArray(pose.transform.matrix);
 
     reticle.matrixWorldNeedsUpdate = true;
 
-    // Make the reticle visible.
+    // Show the gold surface indicator.
     reticle.visible = true;
 
-    // Update its world transformation.
+    // Update world coordinates.
     reticle.updateMatrixWorld(true);
 
     if (placementMessage && !hasPlacedModel) {
-        placementMessage.hidden = false;
 
         placementMessage.textContent =
-            "Surface detected! Tap your screen to place the 3D model.";
+            "Surface detected! Tap your screen to place the model.";
+
     }
 
 }
+
+
 
 
 
@@ -1804,7 +1817,14 @@ function updateHitTest(frame) {
 async function startARSession() {
 
     if (!navigator.xr) {
-        throw new Error("WebXR is unavailable.");
+        throw new Error("WebXR is unavailable on this device.");
+    }
+
+    const supported =
+        await navigator.xr.isSessionSupported("immersive-ar");
+
+    if (!supported) {
+        throw new Error("Immersive AR is not supported.");
     }
 
     renderer.xr.enabled = true;
@@ -1815,13 +1835,15 @@ async function startARSession() {
 
     try {
 
-        // Request immersive AR.
+        // Request real-world AR.
         session = await navigator.xr.requestSession(
             "immersive-ar",
             {
                 requiredFeatures: ["hit-test"],
-                optionalFeatures: ["dom-overlay"],
-
+                optionalFeatures: [
+                    "local-floor",
+                    "dom-overlay"
+                ],
                 domOverlay: {
                     root: container
                 }
@@ -1844,34 +1866,33 @@ async function startARSession() {
         // Connect WebXR to Three.js.
         await renderer.xr.setSession(session);
 
-        // IMPORTANT:
-        // Use the same reference space as Three.js rendering.
+        // Get the actual rendering reference space.
         localReferenceSpace = renderer.xr.getReferenceSpace();
 
         if (!localReferenceSpace) {
-            throw new Error("Local AR reference space unavailable.");
+            throw new Error("Unable to initialize AR reference space.");
         }
 
-        // Request viewer reference space.
+        // Create viewer reference space.
         viewerSpace = await session.requestReferenceSpace("viewer");
 
-        // Initialize hit testing.
+        // Initialize real-world hit testing.
         hitTestSource = await session.requestHitTestSource({
             space: viewerSpace
         });
 
         if (!hitTestSource) {
-            throw new Error("Hit-test source initialization failed.");
+            throw new Error("Unable to create hit-test source.");
         }
 
-        // Activate AR.
+        // Activate AR only after successful initialization.
         isARActive = true;
 
         cameraIsOn = true;
 
         hasPlacedModel = false;
 
-        // Prepare the current model.
+        // Prepare model.
         prepareModelForAR();
 
         // Disable desktop controls.
@@ -1880,7 +1901,7 @@ async function startARSession() {
         // Reset reticle.
         reticle.visible = false;
 
-        // Listen for actual AR screen selections.
+        // Listen for screen taps.
         session.addEventListener(
             "select",
             placeModelOnSurface
@@ -1888,7 +1909,6 @@ async function startARSession() {
 
         // Update UI.
         cameraToggle.textContent = "✕";
-
         cameraToggle.title = "Exit AR";
 
         cameraToggle.setAttribute(
@@ -1904,25 +1924,28 @@ async function startARSession() {
             placementMessage.hidden = false;
 
             placementMessage.textContent =
-                "Move your phone slowly to scan your surroundings.";
+                "Move your phone slowly to scan for surfaces.";
 
         }
 
-        console.log("WEBXR AR STARTED.");
-        console.log("HIT TEST SOURCE READY.");
-        console.log("LOCAL REFERENCE SPACE:", localReferenceSpace);
+        console.log("========== AR DEBUG ==========");
+        console.log("AR SESSION:", session);
+        console.log("HIT TEST SOURCE:", hitTestSource);
+        console.log("VIEWER SPACE:", viewerSpace);
+        console.log("REFERENCE SPACE:", localReferenceSpace);
+        console.log("AR ACTIVE:", isARActive);
+        console.log("==============================");
 
     } catch (error) {
 
         console.error("AR STARTUP ERROR:", error);
 
-        // Clean up incomplete session.
         if (session) {
 
             try {
                 await session.end();
             } catch (endError) {
-                console.warn(endError);
+                console.warn("Session cleanup:", endError);
             }
 
         }
@@ -1952,6 +1975,7 @@ async function startARSession() {
     }
 
 }
+
 
 
 
@@ -2190,25 +2214,28 @@ window.addEventListener(
 );
 
 
+
 /* ============================================================
    46. ANIMATION LOOP
 ============================================================ */
 
 const clock = new THREE.Clock();
 
-
 function animate(time, frame) {
 
-    const delta = clock.getDelta();
+    const delta = Math.min(clock.getDelta(), 0.05);
 
+    // Update GLB animations.
     if (currentMixer) {
         currentMixer.update(delta);
     }
 
+    // Continuously detect surfaces in AR.
     if (isARActive && frame) {
         updateHitTest(frame);
     }
 
+    // Desktop orbit controls only.
     if (!isARActive) {
         controls.update();
     }
@@ -2216,10 +2243,8 @@ function animate(time, frame) {
     renderer.render(scene, camera);
 }
 
-
-// Use Three.js animation loop for desktop and AR.
-
 renderer.setAnimationLoop(animate);
+
 
 
 /* ============================================================
