@@ -82,7 +82,7 @@ const PAGES = [
     {
         targetIndex: 1,
         model: "./assets/models/2.glb",
-        audio: "assets/audio/sound/en/2.mp3",
+        audio: "./assets/audio/sound/en/2.mp3",
         scale: 0.08,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -90,7 +90,7 @@ const PAGES = [
     {
         targetIndex: 2,
         model: "./assets/models/3.glb",
-        audio: "assets/audio/sound/en/3.mp3",
+        audio: "./assets/audio/sound/en/3.mp3",
         scale: 0.08,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -98,7 +98,7 @@ const PAGES = [
     {
         targetIndex: 3,
         model: "./assets/models/4.glb",
-        audio: "assets/audio/sound/en/4.mp3",
+        audio: "./assets/audio/sound/en/4.mp3",
         scale: 0.04,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -106,7 +106,7 @@ const PAGES = [
     {
         targetIndex: 4,
         model: "./assets/models/5.glb",
-        audio: "assets/audio/sound/en/5.mp3",
+        audio: "./assets/audio/sound/en/5.mp3",
         scale: 0.04,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -114,7 +114,7 @@ const PAGES = [
     {
         targetIndex: 5,
         model: "./assets/models/6.glb",
-        audio: "assets/audio/sound/en/6.mp3",
+        audio: "./assets/audio/sound/en/6.mp3",
         scale: 0.06,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -122,7 +122,7 @@ const PAGES = [
     {
         targetIndex: 6,
         model: "./assets/models/7.glb",
-        audio: "assets/audio/sound/en/7.mp3",
+        audio: "./assets/audio/sound/en/7.mp3",
         scale: 0.02,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -130,7 +130,7 @@ const PAGES = [
     {
         targetIndex: 7,
         model: "./assets/models/8.glb",
-        audio: "assets/audio/sound/en/8.mp3",
+        audio: "./assets/audio/sound/en/8.mp3",
         scale: 0.02,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -138,7 +138,7 @@ const PAGES = [
     {
         targetIndex: 8,
         model: "./assets/models/9.glb",
-        audio: "assets/audio/sound/en/9.mp3",
+        audio: "./assets/audio/sound/en/9.mp3",
         scale: 0.02,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -146,7 +146,7 @@ const PAGES = [
     {
         targetIndex: 9,
         model: "./assets/models/10.glb",
-        audio: "assets/audio/sound/en/10.mp3",
+        audio: "./assets/audio/sound/en/10.mp3",
         scale: 0.06,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -154,7 +154,7 @@ const PAGES = [
     {
         targetIndex: 10,
         model: "./assets/models/11.glb",
-        audio: "assets/audio/sound/en/11.mp3",
+        audio: "./assets/audio/sound/en/11.mp3",
         scale: 0.06,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -162,7 +162,7 @@ const PAGES = [
     {
         targetIndex: 11,
         model: "./assets/models/12.glb",
-        audio: "assets/audio/sound/en/12.mp3",
+        audio: "./assets/audio/sound/en/12.mp3",
         scale: 0.06,
         position: { x: 0, y: 0, z: 0.02 }
     }
