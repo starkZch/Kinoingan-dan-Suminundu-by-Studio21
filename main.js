@@ -8,14 +8,17 @@
    FEATURES:
    - 12 IMAGE TARGETS
    - 12 SEPARATE GLB MODELS
+   - UPRIGHT 3D CHARACTERS ON PHYSICAL BOOK
    - AUTOMATIC MODEL NORMALIZATION
-   - MISSING MODEL ERROR HANDLING
-   - AUTOMATIC ANIMATIONS
+   - AUTOMATIC MODEL BASE ALIGNMENT
+   - SMOOTH POP-OUT ENTRANCE
+   - AUTOMATIC GLB ANIMATIONS
    - ENGLISH NARRATION
    - AUTOMATIC AUDIO CONTROL
    - TAP TO PAUSE / RESUME ANIMATION
    - DRAG TO ROTATE
-   - PINCH / SCROLL TO ZOOM
+   - PINCH TO ZOOM
+   - MOUSE WHEEL TO ZOOM
    - SINGLE ACTIVE TARGET
 ========================================================= */
 
@@ -39,16 +42,31 @@ const TARGET_FILE = "/assets/targets/pages.mind";
 
 const MAX_TRACK = 1;
 
-// AR MODEL SIZE
-// Automatically makes the largest dimension of each model
-// equal to this value after normalization.
+// Largest dimension of normalized models.
+// Adjust after testing the actual physical book.
 
-const AR_MODEL_SIZE = 0.6;
+const AR_MODEL_SIZE = 2.0;
+
+
+// POP-OUT ANIMATION SETTINGS
+
+const POP_OUT_SPEED = 2;
+
+const POP_OUT_HEIGHT = 0.0;
+
+
+// MODEL INTERACTION SETTINGS
+
+const ROTATION_SPEED = 0.01;
+
+const MIN_ZOOM = 0.5;
+
+const MAX_ZOOM = 2.0;
 
 
 // =========================================================
 // 3. PAGE CONFIGURATION
-// KEEPING ALL ORIGINAL TARGETS, PATHS AND POSITIONS
+// ALL 12 ORIGINAL MODEL AND AUDIO PATHS PRESERVED
 // =========================================================
 
 const PAGES = [
@@ -58,7 +76,7 @@ const PAGES = [
         model: "./assets/models/1.glb",
         audio: "assets/audio/sound/en/1.mp3",
         scale: 0.08,
-        position: { x: 0, y: -0.4, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -66,7 +84,7 @@ const PAGES = [
         model: "./assets/models/2.glb",
         audio: "assets/audio/sound/en/2.mp3",
         scale: 0.08,
-        position: { x: 0, y: -0.4, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -74,7 +92,7 @@ const PAGES = [
         model: "./assets/models/3.glb",
         audio: "assets/audio/sound/en/3.mp3",
         scale: 0.08,
-        position: { x: 0, y: -0.4, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -82,7 +100,7 @@ const PAGES = [
         model: "./assets/models/4.glb",
         audio: "assets/audio/sound/en/4.mp3",
         scale: 0.04,
-        position: { x: -0.1, y: -0.4, z: -1.0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -90,7 +108,7 @@ const PAGES = [
         model: "./assets/models/5.glb",
         audio: "assets/audio/sound/en/5.mp3",
         scale: 0.04,
-        position: { x: 0, y: -0.4, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -98,7 +116,7 @@ const PAGES = [
         model: "./assets/models/6.glb",
         audio: "assets/audio/sound/en/6.mp3",
         scale: 0.06,
-        position: { x: 0, y: -1.0, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -106,7 +124,7 @@ const PAGES = [
         model: "./assets/models/7.glb",
         audio: "assets/audio/sound/en/7.mp3",
         scale: 0.02,
-        position: { x: 0, y: -0.6, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -114,7 +132,7 @@ const PAGES = [
         model: "./assets/models/8.glb",
         audio: "assets/audio/sound/en/8.mp3",
         scale: 0.02,
-        position: { x: 0, y: -0.5, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -122,7 +140,7 @@ const PAGES = [
         model: "./assets/models/9.glb",
         audio: "assets/audio/sound/en/9.mp3",
         scale: 0.02,
-        position: { x: 0, y: -0.3, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -130,7 +148,7 @@ const PAGES = [
         model: "./assets/models/10.glb",
         audio: "assets/audio/sound/en/10.mp3",
         scale: 0.06,
-        position: { x: 0, y: -0.4, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -138,7 +156,7 @@ const PAGES = [
         model: "./assets/models/11.glb",
         audio: "assets/audio/sound/en/11.mp3",
         scale: 0.06,
-        position: { x: 0, y: -0.4, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     },
 
     {
@@ -146,7 +164,7 @@ const PAGES = [
         model: "./assets/models/12.glb",
         audio: "assets/audio/sound/en/12.mp3",
         scale: 0.06,
-        position: { x: 0, y: -0.4, z: 0 }
+        position: { x: 0, y: 0, z: 0.02 }
     }
 
 ];
@@ -167,7 +185,8 @@ let activePage = null;
 
 function initializeMindAR() {
 
-    const container = document.querySelector("#ar-container");
+    const container =
+        document.querySelector("#ar-container");
 
     if (!container) {
 
@@ -177,7 +196,10 @@ function initializeMindAR() {
 
     }
 
-    if (!window.MINDAR || !window.MINDAR.IMAGE) {
+    if (
+        !window.MINDAR ||
+        !window.MINDAR.IMAGE
+    ) {
 
         throw new Error(
             "MindAR library was not loaded before main.js."
@@ -199,24 +221,40 @@ function initializeMindAR() {
 
 
 // =========================================================
-// 6. SETUP LIGHTING
+// 6. LIGHTING
 // =========================================================
 
 function setupLighting(scene) {
 
-    const light = new THREE.HemisphereLight(
-        0xffffff,
-        0xbbbbff,
-        1
+    const hemisphereLight =
+        new THREE.HemisphereLight(
+            0xffffff,
+            0x888899,
+            1.5
+        );
+
+    scene.add(hemisphereLight);
+
+
+    const directionalLight =
+        new THREE.DirectionalLight(
+            0xffffff,
+            1.2
+        );
+
+    directionalLight.position.set(
+        0,
+        3,
+        5
     );
 
-    scene.add(light);
+    scene.add(directionalLight);
 
 }
 
 
 // =========================================================
-// 7. CONFIGURE GLTF LOADER
+// 7. GLTF LOADER
 // =========================================================
 
 function configureGLTFLoader() {
@@ -227,28 +265,42 @@ function configureGLTFLoader() {
 
 
 // =========================================================
-// 8. NORMALIZE MODEL SIZE
-// SAME METHOD AS VIEW.HTML
+// 8. NORMALIZE AND ORIENT MODEL
+//
+// IMPORTANT:
+//
+// MindAR image coordinates:
+// X = horizontal across book
+// Y = vertical across book
+// Z = perpendicular to book
+//
+// GLB coordinates:
+// X = horizontal
+// Y = character height
+// Z = character depth
+//
+// We rotate the character so its vertical
+// axis points outward from the book.
 // =========================================================
 
 function normalizeModel(model, page) {
 
-    // FIND MODEL BOUNDING BOX
+    // -------------------------------------
+    // FIND ORIGINAL MODEL DIMENSIONS
+    // -------------------------------------
 
-    const boundingBox =
+    const originalBounds =
         new THREE.Box3().setFromObject(model);
 
-    // FIND MODEL CENTER
-
     const center =
-        boundingBox.getCenter(new THREE.Vector3());
-
-    // FIND MODEL DIMENSIONS
+        originalBounds.getCenter(
+            new THREE.Vector3()
+        );
 
     const size =
-        boundingBox.getSize(new THREE.Vector3());
-
-    // FIND LARGEST DIMENSION
+        originalBounds.getSize(
+            new THREE.Vector3()
+        );
 
     const maxDimension = Math.max(
         size.x,
@@ -257,19 +309,42 @@ function normalizeModel(model, page) {
     );
 
 
-    // CENTER THE MODEL
+    // -------------------------------------
+    // CENTER GLB MODEL
+    // -------------------------------------
 
     model.position.sub(center);
 
 
+    // -------------------------------------
+    // CREATE ORIENTATION GROUP
+    // -------------------------------------
+
+    const orientationGroup =
+        new THREE.Group();
+
+    // Rotate the character upright relative
+    // to the physical book's surface.
+
+    orientationGroup.rotation.x =
+        Math.PI / 2;
+
+    orientationGroup.add(model);
+
+
+    // -------------------------------------
     // CREATE MODEL WRAPPER
+    // -------------------------------------
 
-    const modelWrapper = new THREE.Group();
+    const modelWrapper =
+        new THREE.Group();
 
-    modelWrapper.add(model);
+    modelWrapper.add(orientationGroup);
 
 
-    // AUTOMATICALLY NORMALIZE MODEL SIZE
+    // -------------------------------------
+    // AUTOMATIC SIZE NORMALIZATION
+    // -------------------------------------
 
     let normalizedScale = 1;
 
@@ -285,7 +360,25 @@ function normalizeModel(model, page) {
     }
 
 
-    // APPLY ORIGINAL PAGE POSITION
+    // -------------------------------------
+    // ALIGN MODEL BASE WITH BOOK
+    // -------------------------------------
+
+    const rotatedBounds =
+        new THREE.Box3().setFromObject(
+            orientationGroup
+        );
+
+    // Move the lowest point of the character
+    // onto the book's surface.
+
+    orientationGroup.position.z -=
+        rotatedBounds.min.z;
+
+
+    // -------------------------------------
+    // POSITION MODEL ON BOOK
+    // -------------------------------------
 
     modelWrapper.position.set(
         page.position.x,
@@ -294,21 +387,34 @@ function normalizeModel(model, page) {
     );
 
 
-    // STORE SCALE FOR ZOOM FUNCTION
+    // -------------------------------------
+    // STORE INTERACTION DATA
+    // -------------------------------------
 
     modelWrapper.userData.originalScale =
         normalizedScale;
 
     modelWrapper.userData.zoomFactor = 1;
 
+    modelWrapper.userData.popProgress = 1;
 
-    // HIDE UNTIL TARGET IS DETECTED
+
+    // Keep a reference to the original
+    // orientation group if needed for tuning.
+
+    modelWrapper.userData.orientationGroup =
+        orientationGroup;
+
+
+    // -------------------------------------
+    // HIDE UNTIL TARGET DETECTION
+    // -------------------------------------
 
     modelWrapper.visible = false;
 
 
     console.log(
-        `Page ${page.targetIndex + 1} model dimensions:`,
+        `Page ${page.targetIndex + 1} dimensions:`,
         size
     );
 
@@ -317,33 +423,41 @@ function normalizeModel(model, page) {
         normalizedScale
     );
 
+    console.log(
+        `Page ${page.targetIndex + 1} ready for AR.`
+    );
+
+
     return modelWrapper;
 
 }
 
 
 // =========================================================
-// 9. LOAD GLB MODEL
+// 9. LOAD INDIVIDUAL GLB MODEL
 // =========================================================
 
 async function loadModel(page, loader) {
 
     console.log(
-        `Loading model for Page ${page.targetIndex + 1}...`
+        `Loading Page ${page.targetIndex + 1}...`
     );
 
-    const gltf = await loader.loadAsync(page.model);
+    const gltf =
+        await loader.loadAsync(page.model);
 
-    // NORMALIZE MODEL
 
-    const modelWrapper = normalizeModel(
-        gltf.scene,
-        page
-    );
+    const modelWrapper =
+        normalizeModel(
+            gltf.scene,
+            page
+        );
+
 
     console.log(
-        `Page ${page.targetIndex + 1} model loaded successfully!`
+        `Page ${page.targetIndex + 1} loaded successfully!`
     );
+
 
     return {
 
@@ -403,15 +517,21 @@ function stopActivePage() {
 
     if (!activePage) return;
 
+    // Hide previous model
     activePage.model.visible = false;
 
+
+    // Pause all previous animations
     activePage.actions.forEach(action => {
 
         action.paused = true;
 
     });
 
+
+    // Stop previous narration
     stopAudio(activePage.audio);
+
 
     activePage = null;
 
@@ -422,35 +542,47 @@ function stopActivePage() {
 // 12. SETUP ANCHOR, ANIMATION AND AUDIO
 // =========================================================
 
-function setupAnchor(mindarThree, page, gltf, modelWrapper) {
+function setupAnchor(
+    mindarThree,
+    page,
+    gltf,
+    modelWrapper
+) {
 
-    // USE ORIGINAL TARGET INDEX
+    // -------------------------------------
+    // CREATE IMAGE TARGET ANCHOR
+    // -------------------------------------
 
-    const anchor = mindarThree.addAnchor(
-        page.targetIndex
-    );
+    const anchor =
+        mindarThree.addAnchor(
+            page.targetIndex
+        );
 
-    const model = modelWrapper;
 
-    anchor.group.add(model);
+    anchor.group.add(modelWrapper);
 
 
     // -------------------------------------
-    // ANIMATION SETUP
+    // ANIMATION MIXER
     // -------------------------------------
 
-    const mixer = new THREE.AnimationMixer(
-        gltf.scene
-    );
+    const mixer =
+        new THREE.AnimationMixer(
+            gltf.scene
+        );
 
     const actions = [];
 
     gltf.animations.forEach(clip => {
 
-        const action = mixer.clipAction(clip);
+        const action =
+            mixer.clipAction(clip);
+
+        action.reset();
 
         action.play();
 
+        // Wait until target is detected
         action.paused = true;
 
         actions.push(action);
@@ -459,14 +591,16 @@ function setupAnchor(mindarThree, page, gltf, modelWrapper) {
 
 
     // -------------------------------------
-    // AUDIO SETUP
+    // AUDIO
     // -------------------------------------
 
-    const audio = new Audio(page.audio);
+    const audio =
+        new Audio(page.audio);
 
     audio.loop = false;
 
     audio.preload = "auto";
+
 
     audio.addEventListener("error", () => {
 
@@ -488,8 +622,8 @@ function setupAnchor(mindarThree, page, gltf, modelWrapper) {
             `TARGET FOUND: Page ${page.targetIndex + 1}`
         );
 
-        // STOP PREVIOUS PAGE IF DIFFERENT
 
+        // Stop previously active page
         if (
             activePage &&
             activePage.audio !== audio
@@ -500,28 +634,45 @@ function setupAnchor(mindarThree, page, gltf, modelWrapper) {
         }
 
 
-        // SET ACTIVE PAGE
-
+        // Set current active page
         activePage = {
 
             targetIndex: page.targetIndex,
 
-            model,
+            model: modelWrapper,
 
             audio,
 
-            actions
+            actions,
+
+            mixer
 
         };
 
 
-        // SHOW MODEL
+        // Reset character rotation
+        modelWrapper.rotation.set(
+            0,
+            0,
+            0
+        );
 
-        model.visible = true;
+
+        // Reset zoom
+        modelWrapper.userData.zoomFactor = 1;
 
 
-        // RESUME ANIMATIONS
+        // Start pop-out animation
+        modelWrapper.userData.popProgress = 0;
 
+        modelWrapper.scale.setScalar(0);
+
+
+        // Show character
+        modelWrapper.visible = true;
+
+
+        // Resume GLB animations
         actions.forEach(action => {
 
             action.paused = false;
@@ -529,8 +680,7 @@ function setupAnchor(mindarThree, page, gltf, modelWrapper) {
         });
 
 
-        // PLAY NARRATION
-
+        // Start narration
         playAudio(audio);
 
     };
@@ -547,13 +697,11 @@ function setupAnchor(mindarThree, page, gltf, modelWrapper) {
         );
 
 
-        // HIDE MODEL
+        // Hide model
+        modelWrapper.visible = false;
 
-        model.visible = false;
 
-
-        // PAUSE ANIMATIONS
-
+        // Pause animations
         actions.forEach(action => {
 
             action.paused = true;
@@ -561,12 +709,12 @@ function setupAnchor(mindarThree, page, gltf, modelWrapper) {
         });
 
 
-        // STOP NARRATION
-
+        // Stop narration
         stopAudio(audio);
 
 
-        // CLEAR ACTIVE PAGE
+        // Clear active page only if this
+        // is the currently active target.
 
         if (
             activePage &&
@@ -582,7 +730,7 @@ function setupAnchor(mindarThree, page, gltf, modelWrapper) {
 
     return {
 
-        model,
+        model: modelWrapper,
 
         mixer,
 
@@ -598,20 +746,33 @@ function setupAnchor(mindarThree, page, gltf, modelWrapper) {
 
 
 // =========================================================
-// 13. MODEL INTERACTION
+// 13. MODEL INTERACTIONS
+//
+// DRAG = ROTATE
+// PINCH = ZOOM
+// SCROLL = ZOOM
+// TAP = PAUSE / RESUME ANIMATION
 // =========================================================
 
-function enableModelInteraction(renderer, camera) {
+function enableModelInteraction(
+    renderer,
+    camera
+) {
 
     const canvas = renderer.domElement;
 
     canvas.style.touchAction = "none";
 
-    const raycaster = new THREE.Raycaster();
 
-    const pointer = new THREE.Vector2();
+    const raycaster =
+        new THREE.Raycaster();
+
+    const pointer =
+        new THREE.Vector2();
+
 
     const pointers = new Map();
+
 
     let previousPosition = null;
 
@@ -621,12 +782,6 @@ function enableModelInteraction(renderer, camera) {
 
     let usedMultiTouch = false;
 
-    const ROTATION_SPEED = 0.01;
-
-    const MIN_ZOOM = 0.5;
-
-    const MAX_ZOOM = 2.0;
-
 
     // -------------------------------------
     // GET POINTER POSITION
@@ -634,7 +789,8 @@ function enableModelInteraction(renderer, camera) {
 
     function getPointerPosition(event) {
 
-        const rect = canvas.getBoundingClientRect();
+        const rect =
+            canvas.getBoundingClientRect();
 
         return {
 
@@ -653,15 +809,22 @@ function enableModelInteraction(renderer, camera) {
 
     function getPinchDistance() {
 
-        const positions = Array.from(pointers.values());
+        const positions =
+            Array.from(pointers.values());
 
         if (positions.length < 2) return 0;
 
-        const dx = positions[0].x - positions[1].x;
 
-        const dy = positions[0].y - positions[1].y;
+        const dx =
+            positions[0].x - positions[1].x;
 
-        return Math.sqrt(dx * dx + dy * dy);
+        const dy =
+            positions[0].y - positions[1].y;
+
+
+        return Math.sqrt(
+            dx * dx + dy * dy
+        );
 
     }
 
@@ -674,11 +837,13 @@ function enableModelInteraction(renderer, camera) {
 
         if (!model) return;
 
+
         const originalScale =
             model.userData.originalScale;
 
         const currentZoom =
             model.userData.zoomFactor || 1;
+
 
         const newZoom = Math.min(
 
@@ -691,10 +856,23 @@ function enableModelInteraction(renderer, camera) {
 
         );
 
-        model.userData.zoomFactor = newZoom;
+
+        model.userData.zoomFactor =
+            newZoom;
+
+
+        // Preserve pop-out progress while zooming.
+        const progress =
+            model.userData.popProgress ?? 1;
+
+        const eased =
+            1 - Math.pow(1 - progress, 3);
+
 
         model.scale.setScalar(
-            originalScale * newZoom
+            originalScale *
+            newZoom *
+            eased
         );
 
     }
@@ -704,211 +882,274 @@ function enableModelInteraction(renderer, camera) {
     // POINTER DOWN
     // -------------------------------------
 
-    canvas.addEventListener("pointerdown", event => {
+    canvas.addEventListener(
+        "pointerdown",
 
-        if (!activePage) return;
+        event => {
 
-        canvas.setPointerCapture(event.pointerId);
+            if (!activePage) return;
 
-        const position = getPointerPosition(event);
 
-        pointers.set(event.pointerId, position);
+            canvas.setPointerCapture(
+                event.pointerId
+            );
 
-        if (pointers.size === 1) {
 
-            previousPosition = position;
+            const position =
+                getPointerPosition(event);
 
-            totalMovement = 0;
 
-            usedMultiTouch = false;
+            pointers.set(
+                event.pointerId,
+                position
+            );
+
+
+            if (pointers.size === 1) {
+
+                previousPosition = position;
+
+                totalMovement = 0;
+
+                usedMultiTouch = false;
+
+            }
+
+
+            if (pointers.size === 2) {
+
+                usedMultiTouch = true;
+
+                previousPinchDistance =
+                    getPinchDistance();
+
+                previousPosition = null;
+
+            }
 
         }
 
-        if (pointers.size === 2) {
-
-            usedMultiTouch = true;
-
-            previousPinchDistance = getPinchDistance();
-
-            previousPosition = null;
-
-        }
-
-    });
+    );
 
 
     // -------------------------------------
     // POINTER MOVE
     // -------------------------------------
 
-    canvas.addEventListener("pointermove", event => {
+    canvas.addEventListener(
+        "pointermove",
 
-        if (!activePage) return;
+        event => {
 
-        if (!pointers.has(event.pointerId)) return;
+            if (!activePage) return;
 
-        const currentPosition = getPointerPosition(event);
-
-        pointers.set(event.pointerId, currentPosition);
+            if (!pointers.has(event.pointerId)) return;
 
 
-        // PINCH TO ZOOM
+            const currentPosition =
+                getPointerPosition(event);
 
-        if (pointers.size === 2) {
 
-            const currentDistance = getPinchDistance();
+            pointers.set(
+                event.pointerId,
+                currentPosition
+            );
 
-            if (
-                previousPinchDistance &&
-                previousPinchDistance > 0
-            ) {
 
-                const zoomRatio =
-                    currentDistance / previousPinchDistance;
+            // PINCH TO ZOOM
+            if (pointers.size === 2) {
 
-                applyZoom(
-                    activePage.model,
-                    zoomRatio
-                );
+                const currentDistance =
+                    getPinchDistance();
+
+
+                if (
+                    previousPinchDistance &&
+                    previousPinchDistance > 0
+                ) {
+
+                    const zoomRatio =
+                        currentDistance /
+                        previousPinchDistance;
+
+
+                    applyZoom(
+                        activePage.model,
+                        zoomRatio
+                    );
+
+                }
+
+
+                previousPinchDistance =
+                    currentDistance;
+
+                return;
 
             }
 
-            previousPinchDistance = currentDistance;
 
-            return;
+            // DRAG TO ROTATE
+            if (
+                pointers.size === 1 &&
+                previousPosition
+            ) {
+
+                const deltaX =
+                    currentPosition.x -
+                    previousPosition.x;
+
+                const deltaY =
+                    currentPosition.y -
+                    previousPosition.y;
+
+
+                totalMovement +=
+                    Math.abs(deltaX) +
+                    Math.abs(deltaY);
+
+
+                activePage.model.rotation.y +=
+                    deltaX * ROTATION_SPEED;
+
+
+                activePage.model.rotation.x +=
+                    deltaY * ROTATION_SPEED;
+
+
+                previousPosition =
+                    currentPosition;
+
+            }
 
         }
 
-
-        // DRAG TO ROTATE
-
-        if (
-            pointers.size === 1 &&
-            previousPosition
-        ) {
-
-            const deltaX =
-                currentPosition.x - previousPosition.x;
-
-            const deltaY =
-                currentPosition.y - previousPosition.y;
-
-            totalMovement +=
-                Math.abs(deltaX) + Math.abs(deltaY);
-
-            activePage.model.rotation.y +=
-                deltaX * ROTATION_SPEED;
-
-            activePage.model.rotation.x +=
-                deltaY * ROTATION_SPEED;
-
-            previousPosition = currentPosition;
-
-        }
-
-    });
+    );
 
 
     // -------------------------------------
     // POINTER UP
     // -------------------------------------
 
-    canvas.addEventListener("pointerup", event => {
+    canvas.addEventListener(
+        "pointerup",
 
-        if (!pointers.has(event.pointerId)) return;
+        event => {
 
-        const wasTap =
-            totalMovement < 10 &&
-            pointers.size === 1 &&
-            !usedMultiTouch;
-
-        const position = getPointerPosition(event);
-
-        pointers.delete(event.pointerId);
-
-        if (pointers.size === 1) {
-
-            previousPosition =
-                Array.from(pointers.values())[0];
-
-            previousPinchDistance = null;
-
-        } else {
-
-            previousPosition = null;
-
-            previousPinchDistance = null;
-
-        }
+            if (!pointers.has(event.pointerId)) return;
 
 
-        // TAP TO PAUSE / RESUME
+            const wasTap =
+                totalMovement < 10 &&
+                pointers.size === 1 &&
+                !usedMultiTouch;
 
-        if (wasTap && activePage) {
 
-            const rect = canvas.getBoundingClientRect();
+            const position =
+                getPointerPosition(event);
 
-            pointer.x =
-                (position.x / rect.width) * 2 - 1;
 
-            pointer.y =
-                -(position.y / rect.height) * 2 + 1;
+            pointers.delete(event.pointerId);
 
-            raycaster.setFromCamera(
-                pointer,
-                camera
-            );
 
-            const intersects = raycaster.intersectObject(
-                activePage.model,
-                true
-            );
+            if (pointers.size === 1) {
 
-            if (intersects.length > 0) {
+                previousPosition =
+                    Array.from(pointers.values())[0];
 
-                const shouldPause =
-                    !activePage.actions.every(
-                        action => action.paused
+                previousPinchDistance = null;
+
+            } else {
+
+                previousPosition = null;
+
+                previousPinchDistance = null;
+
+            }
+
+
+            // TAP TO PAUSE / RESUME
+            if (wasTap && activePage) {
+
+                const rect =
+                    canvas.getBoundingClientRect();
+
+
+                pointer.x =
+                    (position.x / rect.width) * 2 - 1;
+
+                pointer.y =
+                    -(position.y / rect.height) * 2 + 1;
+
+
+                raycaster.setFromCamera(
+                    pointer,
+                    camera
+                );
+
+
+                const intersects =
+                    raycaster.intersectObject(
+                        activePage.model,
+                        true
                     );
 
-                activePage.actions.forEach(action => {
 
-                    action.paused = shouldPause;
+                if (intersects.length > 0) {
 
-                });
+                    const shouldPause =
+                        !activePage.actions.every(
+                            action => action.paused
+                        );
+
+
+                    activePage.actions.forEach(action => {
+
+                        action.paused = shouldPause;
+
+                    });
+
+                }
+
+            }
+
+
+            if (pointers.size === 0) {
+
+                usedMultiTouch = false;
 
             }
 
         }
 
-        if (pointers.size === 0) {
-
-            usedMultiTouch = false;
-
-        }
-
-    });
+    );
 
 
     // -------------------------------------
     // POINTER CANCEL
     // -------------------------------------
 
-    canvas.addEventListener("pointercancel", event => {
+    canvas.addEventListener(
+        "pointercancel",
 
-        pointers.delete(event.pointerId);
+        event => {
 
-        previousPosition = null;
+            pointers.delete(event.pointerId);
 
-        previousPinchDistance = null;
+            previousPosition = null;
 
-        if (pointers.size === 0) {
+            previousPinchDistance = null;
 
-            usedMultiTouch = false;
+
+            if (pointers.size === 0) {
+
+                usedMultiTouch = false;
+
+            }
 
         }
 
-    });
+    );
 
 
     // -------------------------------------
@@ -924,9 +1165,12 @@ function enableModelInteraction(renderer, camera) {
 
             event.preventDefault();
 
-            const factor = event.deltaY < 0
-                ? 1.1
-                : 0.9;
+
+            const factor =
+                event.deltaY < 0
+                    ? 1.1
+                    : 0.9;
+
 
             applyZoom(
                 activePage.model,
@@ -944,26 +1188,99 @@ function enableModelInteraction(renderer, camera) {
 
 // =========================================================
 // 14. RENDERING LOOP
+//
+// Handles:
+// - GLB animations
+// - Pop-out animation
+// - Rendering
 // =========================================================
 
 function startRenderingLoop(
     renderer,
     scene,
     camera,
-    mixers
+    mixers,
+    models
 ) {
 
-    const clock = new THREE.Clock();
+    const clock =
+        new THREE.Clock();
+
 
     renderer.setAnimationLoop(() => {
 
-        const delta = clock.getDelta();
+        const delta =
+            clock.getDelta();
+
+
+        // -------------------------------------
+        // UPDATE GLB ANIMATIONS
+        // -------------------------------------
 
         mixers.forEach(mixer => {
 
             mixer.update(delta);
 
         });
+
+
+        // -------------------------------------
+        // UPDATE POP-OUT ANIMATION
+        // -------------------------------------
+
+        models.forEach(model => {
+
+            if (!model.visible) return;
+
+
+            const progress =
+                model.userData.popProgress ?? 1;
+
+
+            if (progress < 1) {
+
+                const nextProgress =
+                    Math.min(
+                        progress + delta * POP_OUT_SPEED,
+                        1
+                    );
+
+
+                model.userData.popProgress =
+                    nextProgress;
+
+
+                // Cubic ease-out
+                const eased =
+                    1 - Math.pow(
+                        1 - nextProgress,
+                        3
+                    );
+
+
+                const originalScale =
+                    model.userData.originalScale;
+
+                const zoomFactor =
+                    model.userData.zoomFactor || 1;
+
+
+                model.scale.setScalar(
+
+                    originalScale *
+                    eased *
+                    zoomFactor
+
+                );
+
+            }
+
+        });
+
+
+        // -------------------------------------
+        // RENDER
+        // -------------------------------------
 
         renderer.render(
             scene,
@@ -992,7 +1309,9 @@ async function startAR() {
         // INITIALIZE MINDAR
         // -------------------------------------
 
-        mindarThree = initializeMindAR();
+        mindarThree =
+            initializeMindAR();
+
 
         const {
             renderer,
@@ -1002,21 +1321,22 @@ async function startAR() {
 
 
         // -------------------------------------
-        // SETUP LIGHTING
+        // LIGHTING
         // -------------------------------------
 
         setupLighting(scene);
 
 
         // -------------------------------------
-        // CONFIGURE GLTF LOADER
+        // GLTF LOADER
         // -------------------------------------
 
-        const loader = configureGLTFLoader();
+        const loader =
+            configureGLTFLoader();
 
 
         // -------------------------------------
-        // STORE LOADED MODELS
+        // STORAGE
         // -------------------------------------
 
         const pageObjects = [];
@@ -1025,12 +1345,13 @@ async function startAR() {
 
 
         // -------------------------------------
-        // LOAD MODELS INDIVIDUALLY
+        // LOAD ALL 12 MODELS
         // -------------------------------------
 
         console.log(
             "Beginning model loading..."
         );
+
 
         for (const page of PAGES) {
 
@@ -1038,23 +1359,29 @@ async function startAR() {
                 `Checking Page ${page.targetIndex + 1}...`
             );
 
+
             try {
 
-                const loaded = await loadModel(
-                    page,
-                    loader
-                );
+                const loaded =
+                    await loadModel(
+                        page,
+                        loader
+                    );
 
-                const pageObject = setupAnchor(
-                    mindarThree,
-                    page,
-                    loaded.gltf,
-                    loaded.model
-                );
+
+                const pageObject =
+                    setupAnchor(
+                        mindarThree,
+                        page,
+                        loaded.gltf,
+                        loaded.model
+                    );
+
 
                 pageObjects.push(pageObject);
 
                 mixers.push(pageObject.mixer);
+
 
                 console.log(
                     `Page ${page.targetIndex + 1} READY!`
@@ -1079,7 +1406,7 @@ async function startAR() {
 
 
         // -------------------------------------
-        // ENABLE INTERACTION
+        // ENABLE INTERACTIONS
         // -------------------------------------
 
         enableModelInteraction(
@@ -1096,6 +1423,7 @@ async function startAR() {
             "Starting MindAR camera..."
         );
 
+
         await mindarThree.start();
 
 
@@ -1104,10 +1432,17 @@ async function startAR() {
         // -------------------------------------
 
         startRenderingLoop(
+
             renderer,
+
             scene,
+
             camera,
-            mixers
+
+            mixers,
+
+            pageObjects.map(page => page.model)
+
         );
 
 
@@ -1155,9 +1490,11 @@ async function startAR() {
 
 document.addEventListener(
     "DOMContentLoaded",
+
     () => {
 
         startAR();
 
     }
+
 );
