@@ -29,7 +29,7 @@
 
 import {
     GLTFLoader
-} from "/libs/three.js-r132/examples/jsm/loaders/GLTFLoader.js";
+} from "./libs/three.js-r132/examples/jsm/loaders/GLTFLoader.js";
 
 const THREE = window.MINDAR.IMAGE.THREE;
 
@@ -38,7 +38,7 @@ const THREE = window.MINDAR.IMAGE.THREE;
 // 2. CONFIGURATION
 // =========================================================
 
-const TARGET_FILE = "/assets/targets/pages.mind";
+const TARGET_FILE = "./assets/targets/pages.mind";
 
 const MAX_TRACK = 1;
 
