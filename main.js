@@ -20,30 +20,39 @@
    - PINCH TO ZOOM
    - MOUSE WHEEL TO ZOOM
    - SINGLE ACTIVE TARGET
+   - OPTIMIZED MODEL LOADING
+   - OPTIMIZED RENDERING
 ========================================================= */
 
 
-// =========================================================
-// 1. IMPORTS
-// =========================================================
+/* =========================================================
+   1. IMPORTS
+========================================================= */
 
 import {
     GLTFLoader
-} from "./libs/three.js-r132/examples/jsm/loaders/GLTFLoader.js";
+} from "/libs/three.js-r132/examples/jsm/loaders/GLTFLoader.js";
 
 const THREE = window.MINDAR.IMAGE.THREE;
 
 
-// =========================================================
-// 2. CONFIGURATION
-// =========================================================
+/* =========================================================
+   2. CONFIGURATION
+========================================================= */
 
-const TARGET_FILE = "./assets/targets/pages.mind";
+const TARGET_FILE = "/assets/targets/pages.mind";
 
 const MAX_TRACK = 1;
 
+// Tracking tolerance.
+// Lower missTolerance = faster target-loss response,
+// but can cause flickering if tracking is unstable.
+
+const MISS_TOLERANCE = 2;
+const WARMUP_TOLERANCE = 3;
+
+
 // Largest dimension of normalized models.
-// Adjust after testing the actual physical book.
 
 const AR_MODEL_SIZE = 2.0;
 
@@ -64,10 +73,21 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2.0;
 
 
-// =========================================================
-// 3. PAGE CONFIGURATION
-// ALL 12 ORIGINAL MODEL AND AUDIO PATHS PRESERVED
-// =========================================================
+// PERFORMANCE SETTINGS
+
+const MODEL_BATCH_SIZE = 3;
+
+const MAX_PIXEL_RATIO = 1.5;
+
+const MAX_FRAME_DELTA = 0.05;
+
+
+/* =========================================================
+   3. PAGE CONFIGURATION
+
+   ALL 12 ORIGINAL MODEL PATHS, AUDIO PATHS,
+   SCALE VALUES AND POSITIONS PRESERVED.
+========================================================= */
 
 const PAGES = [
 
@@ -82,7 +102,7 @@ const PAGES = [
     {
         targetIndex: 1,
         model: "./assets/models/2.glb",
-        audio: "./assets/audio/sound/en/2.mp3",
+        audio: "assets/audio/sound/en/2.mp3",
         scale: 0.08,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -90,7 +110,7 @@ const PAGES = [
     {
         targetIndex: 2,
         model: "./assets/models/3.glb",
-        audio: "./assets/audio/sound/en/3.mp3",
+        audio: "assets/audio/sound/en/3.mp3",
         scale: 0.08,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -98,7 +118,7 @@ const PAGES = [
     {
         targetIndex: 3,
         model: "./assets/models/4.glb",
-        audio: "./assets/audio/sound/en/4.mp3",
+        audio: "assets/audio/sound/en/4.mp3",
         scale: 0.04,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -106,7 +126,7 @@ const PAGES = [
     {
         targetIndex: 4,
         model: "./assets/models/5.glb",
-        audio: "./assets/audio/sound/en/5.mp3",
+        audio: "assets/audio/sound/en/5.mp3",
         scale: 0.04,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -114,7 +134,7 @@ const PAGES = [
     {
         targetIndex: 5,
         model: "./assets/models/6.glb",
-        audio: "./assets/audio/sound/en/6.mp3",
+        audio: "assets/audio/sound/en/6.mp3",
         scale: 0.06,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -122,7 +142,7 @@ const PAGES = [
     {
         targetIndex: 6,
         model: "./assets/models/7.glb",
-        audio: "./assets/audio/sound/en/7.mp3",
+        audio: "assets/audio/sound/en/7.mp3",
         scale: 0.02,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -130,7 +150,7 @@ const PAGES = [
     {
         targetIndex: 7,
         model: "./assets/models/8.glb",
-        audio: "./assets/audio/sound/en/8.mp3",
+        audio: "assets/audio/sound/en/8.mp3",
         scale: 0.02,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -138,7 +158,7 @@ const PAGES = [
     {
         targetIndex: 8,
         model: "./assets/models/9.glb",
-        audio: "./assets/audio/sound/en/9.mp3",
+        audio: "assets/audio/sound/en/9.mp3",
         scale: 0.02,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -146,7 +166,7 @@ const PAGES = [
     {
         targetIndex: 9,
         model: "./assets/models/10.glb",
-        audio: "./assets/audio/sound/en/10.mp3",
+        audio: "assets/audio/sound/en/10.mp3",
         scale: 0.06,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -154,7 +174,7 @@ const PAGES = [
     {
         targetIndex: 10,
         model: "./assets/models/11.glb",
-        audio: "./assets/audio/sound/en/11.mp3",
+        audio: "assets/audio/sound/en/11.mp3",
         scale: 0.06,
         position: { x: 0, y: 0, z: 0.02 }
     },
@@ -162,7 +182,7 @@ const PAGES = [
     {
         targetIndex: 11,
         model: "./assets/models/12.glb",
-        audio: "./assets/audio/sound/en/12.mp3",
+        audio: "assets/audio/sound/en/12.mp3",
         scale: 0.06,
         position: { x: 0, y: 0, z: 0.02 }
     }
@@ -170,18 +190,20 @@ const PAGES = [
 ];
 
 
-// =========================================================
-// 4. GLOBAL VARIABLES
-// =========================================================
+/* =========================================================
+   4. GLOBAL VARIABLES
+========================================================= */
 
 let mindarThree = null;
 
 let activePage = null;
 
+let pageObjects = [];
 
-// =========================================================
-// 5. INITIALIZE MINDAR
-// =========================================================
+
+/* =========================================================
+   5. INITIALIZE MINDAR
+========================================================= */
 
 function initializeMindAR() {
 
@@ -213,16 +235,20 @@ function initializeMindAR() {
 
         imageTargetSrc: TARGET_FILE,
 
-        maxTrack: MAX_TRACK
+        maxTrack: MAX_TRACK,
+
+        missTolerance: MISS_TOLERANCE,
+
+        warmupTolerance: WARMUP_TOLERANCE
 
     });
 
 }
 
 
-// =========================================================
-// 6. LIGHTING
-// =========================================================
+/* =========================================================
+   6. LIGHTING
+========================================================= */
 
 function setupLighting(scene) {
 
@@ -253,9 +279,9 @@ function setupLighting(scene) {
 }
 
 
-// =========================================================
-// 7. GLTF LOADER
-// =========================================================
+/* =========================================================
+   7. GLTF LOADER
+========================================================= */
 
 function configureGLTFLoader() {
 
@@ -264,30 +290,26 @@ function configureGLTFLoader() {
 }
 
 
-// =========================================================
-// 8. NORMALIZE AND ORIENT MODEL
-//
-// IMPORTANT:
-//
-// MindAR image coordinates:
-// X = horizontal across book
-// Y = vertical across book
-// Z = perpendicular to book
-//
-// GLB coordinates:
-// X = horizontal
-// Y = character height
-// Z = character depth
-//
-// We rotate the character so its vertical
-// axis points outward from the book.
-// =========================================================
+/* =========================================================
+   8. NORMALIZE AND ORIENT MODEL
+
+   MindAR image coordinates:
+   X = horizontal across book
+   Y = vertical across book
+   Z = perpendicular to book
+
+   GLB coordinates:
+   X = horizontal
+   Y = character height
+   Z = character depth
+
+   The orientation group rotates the character
+   upright relative to the physical book.
+========================================================= */
 
 function normalizeModel(model, page) {
 
-    // -------------------------------------
     // FIND ORIGINAL MODEL DIMENSIONS
-    // -------------------------------------
 
     const originalBounds =
         new THREE.Box3().setFromObject(model);
@@ -309,22 +331,15 @@ function normalizeModel(model, page) {
     );
 
 
-    // -------------------------------------
     // CENTER GLB MODEL
-    // -------------------------------------
 
     model.position.sub(center);
 
 
-    // -------------------------------------
     // CREATE ORIENTATION GROUP
-    // -------------------------------------
 
     const orientationGroup =
         new THREE.Group();
-
-    // Rotate the character upright relative
-    // to the physical book's surface.
 
     orientationGroup.rotation.x =
         Math.PI / 2;
@@ -332,9 +347,7 @@ function normalizeModel(model, page) {
     orientationGroup.add(model);
 
 
-    // -------------------------------------
     // CREATE MODEL WRAPPER
-    // -------------------------------------
 
     const modelWrapper =
         new THREE.Group();
@@ -342,9 +355,7 @@ function normalizeModel(model, page) {
     modelWrapper.add(orientationGroup);
 
 
-    // -------------------------------------
     // AUTOMATIC SIZE NORMALIZATION
-    // -------------------------------------
 
     let normalizedScale = 1;
 
@@ -360,25 +371,18 @@ function normalizeModel(model, page) {
     }
 
 
-    // -------------------------------------
     // ALIGN MODEL BASE WITH BOOK
-    // -------------------------------------
 
     const rotatedBounds =
         new THREE.Box3().setFromObject(
             orientationGroup
         );
 
-    // Move the lowest point of the character
-    // onto the book's surface.
-
     orientationGroup.position.z -=
         rotatedBounds.min.z;
 
 
-    // -------------------------------------
     // POSITION MODEL ON BOOK
-    // -------------------------------------
 
     modelWrapper.position.set(
         page.position.x,
@@ -387,9 +391,7 @@ function normalizeModel(model, page) {
     );
 
 
-    // -------------------------------------
     // STORE INTERACTION DATA
-    // -------------------------------------
 
     modelWrapper.userData.originalScale =
         normalizedScale;
@@ -398,17 +400,11 @@ function normalizeModel(model, page) {
 
     modelWrapper.userData.popProgress = 1;
 
-
-    // Keep a reference to the original
-    // orientation group if needed for tuning.
-
     modelWrapper.userData.orientationGroup =
         orientationGroup;
 
 
-    // -------------------------------------
     // HIDE UNTIL TARGET DETECTION
-    // -------------------------------------
 
     modelWrapper.visible = false;
 
@@ -433,9 +429,9 @@ function normalizeModel(model, page) {
 }
 
 
-// =========================================================
-// 9. LOAD INDIVIDUAL GLB MODEL
-// =========================================================
+/* =========================================================
+   9. LOAD INDIVIDUAL GLB MODEL
+========================================================= */
 
 async function loadModel(page, loader) {
 
@@ -443,11 +439,8 @@ async function loadModel(page, loader) {
         `Loading Page ${page.targetIndex + 1}...`
     );
 
-    console.log("GLB REQUEST:", page.model);
-
-const gltf = await loader.loadAsync(page.model);
-
-console.log("GLB SUCCESS:", page.model);
+    const gltf =
+        await loader.loadAsync(page.model);
 
 
     const modelWrapper =
@@ -473,9 +466,9 @@ console.log("GLB SUCCESS:", page.model);
 }
 
 
-// =========================================================
-// 10. AUDIO MANAGEMENT
-// =========================================================
+/* =========================================================
+   10. AUDIO MANAGEMENT
+========================================================= */
 
 function stopAudio(audio) {
 
@@ -512,19 +505,22 @@ function playAudio(audio) {
 }
 
 
-// =========================================================
-// 11. STOP ACTIVE PAGE
-// =========================================================
+/* =========================================================
+   11. STOP ACTIVE PAGE
+========================================================= */
 
 function stopActivePage() {
 
     if (!activePage) return;
 
-    // Hide previous model
+
+    // HIDE PREVIOUS MODEL
+
     activePage.model.visible = false;
 
 
-    // Pause all previous animations
+    // PAUSE PREVIOUS ANIMATIONS
+
     activePage.actions.forEach(action => {
 
         action.paused = true;
@@ -532,7 +528,8 @@ function stopActivePage() {
     });
 
 
-    // Stop previous narration
+    // STOP PREVIOUS NARRATION
+
     stopAudio(activePage.audio);
 
 
@@ -541,9 +538,9 @@ function stopActivePage() {
 }
 
 
-// =========================================================
-// 12. SETUP ANCHOR, ANIMATION AND AUDIO
-// =========================================================
+/* =========================================================
+   12. SETUP ANCHOR, ANIMATION AND AUDIO
+========================================================= */
 
 function setupAnchor(
     mindarThree,
@@ -552,22 +549,17 @@ function setupAnchor(
     modelWrapper
 ) {
 
-    // -------------------------------------
     // CREATE IMAGE TARGET ANCHOR
-    // -------------------------------------
 
     const anchor =
         mindarThree.addAnchor(
             page.targetIndex
         );
 
-
     anchor.group.add(modelWrapper);
 
 
-    // -------------------------------------
     // ANIMATION MIXER
-    // -------------------------------------
 
     const mixer =
         new THREE.AnimationMixer(
@@ -585,7 +577,8 @@ function setupAnchor(
 
         action.play();
 
-        // Wait until target is detected
+        // Wait until target is detected.
+
         action.paused = true;
 
         actions.push(action);
@@ -593,16 +586,18 @@ function setupAnchor(
     });
 
 
-    // -------------------------------------
     // AUDIO
-    // -------------------------------------
 
     const audio =
         new Audio(page.audio);
 
     audio.loop = false;
 
-    audio.preload = "auto";
+    // Metadata preload reduces initial loading
+    // compared with downloading every audio file
+    // immediately.
+
+    audio.preload = "metadata";
 
 
     audio.addEventListener("error", () => {
@@ -615,9 +610,7 @@ function setupAnchor(
     });
 
 
-    // -------------------------------------
     // TARGET FOUND
-    // -------------------------------------
 
     anchor.onTargetFound = () => {
 
@@ -626,18 +619,21 @@ function setupAnchor(
         );
 
 
-        // Stop previously active page
-        if (
-            activePage &&
-            activePage.audio !== audio
-        ) {
+        // Stop any previously active page.
 
-            stopActivePage();
+        if (activePage) {
+
+            if (activePage.audio !== audio) {
+
+                stopActivePage();
+
+            }
 
         }
 
 
-        // Set current active page
+        // SET CURRENT ACTIVE PAGE
+
         activePage = {
 
             targetIndex: page.targetIndex,
@@ -653,7 +649,8 @@ function setupAnchor(
         };
 
 
-        // Reset character rotation
+        // RESET CHARACTER ROTATION
+
         modelWrapper.rotation.set(
             0,
             0,
@@ -661,21 +658,25 @@ function setupAnchor(
         );
 
 
-        // Reset zoom
+        // RESET ZOOM
+
         modelWrapper.userData.zoomFactor = 1;
 
 
-        // Start pop-out animation
+        // START POP-OUT ANIMATION
+
         modelWrapper.userData.popProgress = 0;
 
         modelWrapper.scale.setScalar(0);
 
 
-        // Show character
+        // SHOW CHARACTER
+
         modelWrapper.visible = true;
 
 
-        // Resume GLB animations
+        // RESUME GLB ANIMATIONS
+
         actions.forEach(action => {
 
             action.paused = false;
@@ -683,15 +684,14 @@ function setupAnchor(
         });
 
 
-        // Start narration
+        // START NARRATION
+
         playAudio(audio);
 
     };
 
 
-    // -------------------------------------
     // TARGET LOST
-    // -------------------------------------
 
     anchor.onTargetLost = () => {
 
@@ -700,11 +700,13 @@ function setupAnchor(
         );
 
 
-        // Hide model
+        // HIDE MODEL IMMEDIATELY
+
         modelWrapper.visible = false;
 
 
-        // Pause animations
+        // PAUSE ANIMATIONS
+
         actions.forEach(action => {
 
             action.paused = true;
@@ -712,12 +714,13 @@ function setupAnchor(
         });
 
 
-        // Stop narration
+        // STOP NARRATION
+
         stopAudio(audio);
 
 
-        // Clear active page only if this
-        // is the currently active target.
+        // CLEAR ACTIVE PAGE ONLY IF THIS
+        // IS THE CURRENTLY TRACKED TARGET.
 
         if (
             activePage &&
@@ -748,14 +751,14 @@ function setupAnchor(
 }
 
 
-// =========================================================
-// 13. MODEL INTERACTIONS
-//
-// DRAG = ROTATE
-// PINCH = ZOOM
-// SCROLL = ZOOM
-// TAP = PAUSE / RESUME ANIMATION
-// =========================================================
+/* =========================================================
+   13. MODEL INTERACTIONS
+
+   DRAG = ROTATE
+   PINCH = ZOOM
+   SCROLL = ZOOM
+   TAP = PAUSE / RESUME ANIMATION
+========================================================= */
 
 function enableModelInteraction(
     renderer,
@@ -786,9 +789,7 @@ function enableModelInteraction(
     let usedMultiTouch = false;
 
 
-    // -------------------------------------
     // GET POINTER POSITION
-    // -------------------------------------
 
     function getPointerPosition(event) {
 
@@ -806,9 +807,7 @@ function enableModelInteraction(
     }
 
 
-    // -------------------------------------
     // GET PINCH DISTANCE
-    // -------------------------------------
 
     function getPinchDistance() {
 
@@ -832,9 +831,7 @@ function enableModelInteraction(
     }
 
 
-    // -------------------------------------
     // APPLY ZOOM
-    // -------------------------------------
 
     function applyZoom(model, factor) {
 
@@ -864,7 +861,8 @@ function enableModelInteraction(
             newZoom;
 
 
-        // Preserve pop-out progress while zooming.
+        // PRESERVE POP-OUT PROGRESS
+
         const progress =
             model.userData.popProgress ?? 1;
 
@@ -873,17 +871,17 @@ function enableModelInteraction(
 
 
         model.scale.setScalar(
+
             originalScale *
             newZoom *
             eased
+
         );
 
     }
 
 
-    // -------------------------------------
     // POINTER DOWN
-    // -------------------------------------
 
     canvas.addEventListener(
         "pointerdown",
@@ -935,9 +933,7 @@ function enableModelInteraction(
     );
 
 
-    // -------------------------------------
     // POINTER MOVE
-    // -------------------------------------
 
     canvas.addEventListener(
         "pointermove",
@@ -960,6 +956,7 @@ function enableModelInteraction(
 
 
             // PINCH TO ZOOM
+
             if (pointers.size === 2) {
 
                 const currentDistance =
@@ -993,6 +990,7 @@ function enableModelInteraction(
 
 
             // DRAG TO ROTATE
+
             if (
                 pointers.size === 1 &&
                 previousPosition
@@ -1001,6 +999,7 @@ function enableModelInteraction(
                 const deltaX =
                     currentPosition.x -
                     previousPosition.x;
+
 
                 const deltaY =
                     currentPosition.y -
@@ -1030,9 +1029,7 @@ function enableModelInteraction(
     );
 
 
-    // -------------------------------------
     // POINTER UP
-    // -------------------------------------
 
     canvas.addEventListener(
         "pointerup",
@@ -1072,6 +1069,7 @@ function enableModelInteraction(
 
 
             // TAP TO PAUSE / RESUME
+
             if (wasTap && activePage) {
 
                 const rect =
@@ -1128,9 +1126,7 @@ function enableModelInteraction(
     );
 
 
-    // -------------------------------------
     // POINTER CANCEL
-    // -------------------------------------
 
     canvas.addEventListener(
         "pointercancel",
@@ -1155,9 +1151,7 @@ function enableModelInteraction(
     );
 
 
-    // -------------------------------------
     // MOUSE WHEEL ZOOM
-    // -------------------------------------
 
     canvas.addEventListener(
         "wheel",
@@ -1189,21 +1183,20 @@ function enableModelInteraction(
 }
 
 
-// =========================================================
-// 14. RENDERING LOOP
-//
-// Handles:
-// - GLB animations
-// - Pop-out animation
-// - Rendering
-// =========================================================
+/* =========================================================
+   14. RENDERING LOOP
+
+   OPTIMIZATIONS:
+   - Update only the active model's mixer.
+   - Update only the active model's pop-out animation.
+   - Clamp large frame deltas.
+   - Render the scene normally.
+========================================================= */
 
 function startRenderingLoop(
     renderer,
     scene,
-    camera,
-    mixers,
-    models
+    camera
 ) {
 
     const clock =
@@ -1212,78 +1205,78 @@ function startRenderingLoop(
 
     renderer.setAnimationLoop(() => {
 
-        const delta =
-            clock.getDelta();
+        // Prevent large animation jumps after
+        // the browser temporarily pauses rendering.
+
+        const delta = Math.min(
+            clock.getDelta(),
+            MAX_FRAME_DELTA
+        );
 
 
-        // -------------------------------------
-        // UPDATE GLB ANIMATIONS
-        // -------------------------------------
+        // UPDATE ACTIVE MODEL ANIMATION
 
-        mixers.forEach(mixer => {
+        if (activePage) {
 
-            mixer.update(delta);
+            if (activePage.model.visible) {
 
-        });
+                activePage.mixer.update(delta);
 
 
-        // -------------------------------------
-        // UPDATE POP-OUT ANIMATION
-        // -------------------------------------
+                // UPDATE POP-OUT ANIMATION
 
-        models.forEach(model => {
+                const model =
+                    activePage.model;
 
-            if (!model.visible) return;
-
-
-            const progress =
-                model.userData.popProgress ?? 1;
+                const progress =
+                    model.userData.popProgress ?? 1;
 
 
-            if (progress < 1) {
+                if (progress < 1) {
 
-                const nextProgress =
-                    Math.min(
-                        progress + delta * POP_OUT_SPEED,
-                        1
+                    const nextProgress =
+                        Math.min(
+                            progress + delta * POP_OUT_SPEED,
+                            1
+                        );
+
+
+                    model.userData.popProgress =
+                        nextProgress;
+
+
+                    // CUBIC EASE-OUT
+
+                    const eased =
+                        1 - Math.pow(
+                            1 - nextProgress,
+                            3
+                        );
+
+
+                    const originalScale =
+                        model.userData.originalScale;
+
+                    const zoomFactor =
+                        model.userData.zoomFactor || 1;
+
+
+                    model.scale.setScalar(
+
+                        originalScale *
+                        eased *
+                        zoomFactor
+
                     );
 
-
-                model.userData.popProgress =
-                    nextProgress;
-
-
-                // Cubic ease-out
-                const eased =
-                    1 - Math.pow(
-                        1 - nextProgress,
-                        3
-                    );
-
-
-                const originalScale =
-                    model.userData.originalScale;
-
-                const zoomFactor =
-                    model.userData.zoomFactor || 1;
-
-
-                model.scale.setScalar(
-
-                    originalScale *
-                    eased *
-                    zoomFactor
-
-                );
+                }
 
             }
 
-        });
+        }
 
 
-        // -------------------------------------
         // RENDER
-        // -------------------------------------
 
         renderer.render(
             scene,
@@ -1295,9 +1288,118 @@ function startRenderingLoop(
 }
 
 
-// =========================================================
-// 15. START AR EXPERIENCE
-// =========================================================
+/* =========================================================
+   15. LOAD MODELS IN BATCHES
+
+   Loading three models at a time reduces the
+   long wait caused by loading every model
+   sequentially, without launching all 12
+   downloads simultaneously.
+========================================================= */
+
+async function loadAllModels(
+    mindarThree,
+    loader
+) {
+
+    const loadedPages = [];
+
+
+    for (
+        let i = 0;
+        i < PAGES.length;
+        i += MODEL_BATCH_SIZE
+    ) {
+
+        const batch =
+            PAGES.slice(
+                i,
+                i + MODEL_BATCH_SIZE
+            );
+
+
+        console.log(
+            `Loading model batch ${Math.floor(i / MODEL_BATCH_SIZE) + 1}...`
+        );
+
+
+        const results = await Promise.all(
+
+            batch.map(async page => {
+
+                try {
+
+                    console.log(
+                        `Checking Page ${page.targetIndex + 1}...`
+                    );
+
+
+                    const loaded =
+                        await loadModel(
+                            page,
+                            loader
+                        );
+
+
+                    const pageObject =
+                        setupAnchor(
+                            mindarThree,
+                            page,
+                            loaded.gltf,
+                            loaded.model
+                        );
+
+
+                    console.log(
+                        `Page ${page.targetIndex + 1} READY!`
+                    );
+
+
+                    return pageObject;
+
+                }
+
+                catch (error) {
+
+                    console.error(
+                        `Page ${page.targetIndex + 1} FAILED TO LOAD:`,
+                        error
+                    );
+
+                    console.warn(
+                        `Skipping Page ${page.targetIndex + 1}.`
+                    );
+
+                    return null;
+
+                }
+
+            })
+
+        );
+
+
+        results.forEach(result => {
+
+            if (result) {
+
+                loadedPages.push(result);
+
+            }
+
+        });
+
+    }
+
+
+    return loadedPages;
+
+}
+
+
+/* =========================================================
+   16. START AR EXPERIENCE
+========================================================= */
 
 async function startAR() {
 
@@ -1308,9 +1410,7 @@ async function startAR() {
         );
 
 
-        // -------------------------------------
         // INITIALIZE MINDAR
-        // -------------------------------------
 
         mindarThree =
             initializeMindAR();
@@ -1323,94 +1423,46 @@ async function startAR() {
         } = mindarThree;
 
 
-        // -------------------------------------
+        // PERFORMANCE SETTINGS
+
+        renderer.setPixelRatio(
+
+            Math.min(
+                window.devicePixelRatio || 1,
+                MAX_PIXEL_RATIO
+            )
+
+        );
+
+        renderer.shadowMap.enabled = false;
+
+
         // LIGHTING
-        // -------------------------------------
 
         setupLighting(scene);
 
 
-        // -------------------------------------
         // GLTF LOADER
-        // -------------------------------------
 
         const loader =
             configureGLTFLoader();
 
 
-        // -------------------------------------
-        // STORAGE
-        // -------------------------------------
-
-        const pageObjects = [];
-
-        const mixers = [];
-
-
-        // -------------------------------------
-        // LOAD ALL 12 MODELS
-        // -------------------------------------
+        // LOAD ALL 12 MODELS IN BATCHES
 
         console.log(
             "Beginning model loading..."
         );
 
 
-        for (const page of PAGES) {
-
-            console.log(
-                `Checking Page ${page.targetIndex + 1}...`
+        pageObjects =
+            await loadAllModels(
+                mindarThree,
+                loader
             );
 
 
-            try {
-
-                const loaded =
-                    await loadModel(
-                        page,
-                        loader
-                    );
-
-
-                const pageObject =
-                    setupAnchor(
-                        mindarThree,
-                        page,
-                        loaded.gltf,
-                        loaded.model
-                    );
-
-
-                pageObjects.push(pageObject);
-
-                mixers.push(pageObject.mixer);
-
-
-                console.log(
-                    `Page ${page.targetIndex + 1} READY!`
-                );
-
-            }
-
-            catch (error) {
-
-                console.error(
-                    `Page ${page.targetIndex + 1} FAILED TO LOAD:`,
-                    error
-                );
-
-                console.warn(
-                    `Skipping Page ${page.targetIndex + 1}.`
-                );
-
-            }
-
-        }
-
-
-        // -------------------------------------
         // ENABLE INTERACTIONS
-        // -------------------------------------
 
         enableModelInteraction(
             renderer,
@@ -1418,9 +1470,7 @@ async function startAR() {
         );
 
 
-        // -------------------------------------
         // START CAMERA
-        // -------------------------------------
 
         console.log(
             "Starting MindAR camera..."
@@ -1430,28 +1480,16 @@ async function startAR() {
         await mindarThree.start();
 
 
-        // -------------------------------------
-        // START RENDERING
-        // -------------------------------------
+        // START OPTIMIZED RENDERING LOOP
 
         startRenderingLoop(
-
             renderer,
-
             scene,
-
-            camera,
-
-            mixers,
-
-            pageObjects.map(page => page.model)
-
+            camera
         );
 
 
-        // -------------------------------------
         // FINAL STATUS
-        // -------------------------------------
 
         console.log(
             "================================="
@@ -1487,9 +1525,9 @@ async function startAR() {
 }
 
 
-// =========================================================
-// 16. DOM CONTENT LOADED
-// =========================================================
+/* =========================================================
+   17. DOM CONTENT LOADED
+========================================================= */
 
 document.addEventListener(
     "DOMContentLoaded",
