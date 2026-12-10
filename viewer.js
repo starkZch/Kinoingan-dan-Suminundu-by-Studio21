@@ -128,8 +128,11 @@ const container =
 const loadingMessage =
     document.getElementById("loading-message");
 
-const modelNumber =
-    document.getElementById("model-number");
+const currentModelNumber =
+    document.getElementById("current-model-number");
+
+const totalModelNumber =
+    document.getElementById("total-model-number");
 
 const modelButtons =
     document.querySelectorAll(".model-button");
@@ -176,9 +179,6 @@ const cameraFeed =
 const cameraToggle =
     document.getElementById("camera-toggle");
 
-const cameraSwitch =
-    document.getElementById("camera-switch");
-
 const cameraMessage =
     document.getElementById("camera-message");
 
@@ -206,7 +206,6 @@ const requiredElements = [
     playIcon,
     cameraFeed,
     cameraToggle,
-    cameraSwitch,
     cameraMessage
 ];
 
@@ -442,18 +441,32 @@ const loader = new GLTFLoader();
 
 
 // ============================================================
-// 15. UPDATE MODEL SELECTION
+// 15. UPDATE MODEL SELECTION + COUNTER
 // ============================================================
 
 function updateModelSelection() {
 
-    if (modelNumber) {
+    // Update current model number
 
-        modelNumber.textContent =
-            `MODEL ${String(currentModel).padStart(2, "0")} / ${TOTAL_MODELS}`;
+    if (currentModelNumber) {
+
+        currentModelNumber.textContent =
+            String(currentModel).padStart(2, "0");
 
     }
 
+
+    // Update total model number
+
+    if (totalModelNumber) {
+
+        totalModelNumber.textContent =
+            String(TOTAL_MODELS).padStart(2, "0");
+
+    }
+
+
+    // Update active model button
 
     modelButtons.forEach(button => {
 
@@ -1489,19 +1502,6 @@ async function startFallbackCamera(deviceId = null) {
 
         await refreshVideoDevices();
 
-
-        // Front/back switching is only available
-        // on mobile devices with multiple cameras.
-
-        const canSwitchCamera =
-            isMobileDevice &&
-            videoDevices.length > 1;
-
-
-        cameraSwitch.disabled =
-            !canSwitchCamera;
-
-
         cameraToggle.textContent = "📷";
 
         cameraToggle.title = "Stop camera";
@@ -1543,8 +1543,6 @@ async function startFallbackCamera(deviceId = null) {
         stopCameraTracks();
 
         cameraIsOn = false;
-
-        cameraSwitch.disabled = true;
 
 
         if (error.name === "NotAllowedError") {
@@ -1597,9 +1595,6 @@ function stopFallbackCamera() {
     );
 
 
-    cameraSwitch.disabled = true;
-
-
     cameraMessage.textContent =
         "Camera is currently off.";
 
@@ -1614,101 +1609,6 @@ function stopFallbackCamera() {
     console.log("Webcam stopped.");
 
 }
-
-
-// ============================================================
-// 36. SWITCH FRONT / BACK CAMERA
-// ============================================================
-
-async function switchCamera() {
-
-    // Never switch cameras during a real WebXR session.
-
-    if (isARActive) {
-
-        cameraMessage.textContent =
-            "WebXR AR uses the rear camera. End AR to use camera overlay mode.";
-
-        return;
-
-    }
-
-
-    if (!cameraIsOn || !isMobileDevice) return;
-
-
-    await refreshVideoDevices();
-
-
-    if (videoDevices.length < 2) {
-
-        cameraSwitch.disabled = true;
-
-        return;
-
-    }
-
-
-    // Toggle requested camera direction.
-
-    currentFacingMode =
-        currentFacingMode === "environment"
-            ? "user"
-            : "environment";
-
-
-    // Prefer camera labels that identify front/rear cameras.
-
-    const matchingDevice = videoDevices.find(device => {
-
-        const label = device.label.toLowerCase();
-
-
-        if (currentFacingMode === "user") {
-
-            return /front|user|facetime|selfie/i.test(label);
-
-        }
-
-
-        return /back|rear|environment|world/i.test(label);
-
-    });
-
-
-    let nextDevice = matchingDevice;
-
-
-    // If labels are unavailable, cycle through device IDs.
-
-    if (!nextDevice) {
-
-        const currentIndex =
-            videoDevices.findIndex(device => {
-
-                return device.deviceId === activeDeviceId;
-
-            });
-
-
-        const nextIndex =
-            (currentIndex + 1) % videoDevices.length;
-
-
-        nextDevice = videoDevices[nextIndex];
-
-    }
-
-
-    if (!nextDevice) return;
-
-
-    await startFallbackCamera(nextDevice.deviceId);
-
-}
-
-
-cameraSwitch.addEventListener("click", switchCamera);
 
 
 // ============================================================
@@ -1764,10 +1664,16 @@ function restoreModelFromAR() {
 
     placementGroup.remove(currentModelObject);
 
-    currentModelObject.position.set(
-    MODEL_OFFSET_X,
-    MODEL_OFFSET_Y,
-    MODEL_OFFSET_Z
+    const offset = MODEL_OFFSETS[currentModel] || {
+    x: 0,
+    y: -0.35,
+    z: 0
+};
+
+currentModelObject.position.set(
+    offset.x,
+    offset.y,
+    offset.z
 );
 
     currentModelObject.scale.setScalar(
@@ -2020,9 +1926,6 @@ async function startARSession() {
         "aria-label",
         "Exit AR"
     );
-
-
-    cameraSwitch.disabled = true;
 
 
     cameraMessage.textContent =
@@ -2344,8 +2247,6 @@ updatePlayButton();
 
 resizeViewer();
 
-
-cameraSwitch.disabled = true;
 
 cameraFeed.style.display = "none";
 
