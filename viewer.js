@@ -1,21 +1,21 @@
 
- // ============================================================
- // KINOINGAN & SUMINUNDU
- // 3D MODEL VIEWER + REAL-WORLD AUGMENTED REALITY
- //
- // Three.js + GLTFLoader + OrbitControls + WebXR Hit Test
- //
- // SUPPORTED PHONES:
- // Real-world AR surface detection and model placement.
- //
- // LAPTOPS / UNSUPPORTED DEVICES:
- // Webcam background with 3D model overlay.
- // ============================================================
+/* ============================================================
+   KINOINGAN & SUMINUNDU
+   3D MODEL VIEWER + REAL-WORLD AUGMENTED REALITY
+
+   Three.js + GLTFLoader + OrbitControls + WebXR Hit Testing
+
+   ANDROID:
+   Real-world AR with surface detection and model placement.
+
+   LAPTOP / UNSUPPORTED DEVICES:
+   Webcam overlay with normal 3D viewer controls.
+============================================================ */
 
 
-// ============================================================
-// 1. IMPORTS
-// ============================================================
+/* ============================================================
+   1. IMPORTS
+============================================================ */
 
 import * as THREE from "three";
 
@@ -26,9 +26,9 @@ import { OrbitControls } from
     "three/addons/controls/OrbitControls.js";
 
 
-// ============================================================
-// 2. CONFIGURATION
-// ============================================================
+/* ============================================================
+   2. CONFIGURATION
+============================================================ */
 
 const TOTAL_MODELS = 12;
 
@@ -36,9 +36,13 @@ const AVAILABLE_MODELS = [1, 2, 3, 6, 9, 11];
 
 const AVAILABLE_LANGUAGES = ["en", "bm", "dusun"];
 
-// Desktop viewer model size
+// Desktop viewer
 const MODEL_SIZE = 3;
 
+// Real-world AR size (metres)
+const AR_MODEL_SIZE = 0.5;
+
+// Desktop model positioning
 const MODEL_OFFSETS = {
 
     1: { x: 0.15, y: -0.95, z: 0.00 },
@@ -51,18 +55,15 @@ const MODEL_OFFSETS = {
 
 };
 
-// Real-world AR model size, in approximate metres
-const AR_MODEL_SIZE = 0.5;
-
 const CIRCLE_RADIUS = 45;
 
 const CIRCLE_CIRCUMFERENCE =
     2 * Math.PI * CIRCLE_RADIUS;
 
 
-// ============================================================
-// 3. VIEWER STATE
-// ============================================================
+/* ============================================================
+   3. VIEWER STATE
+============================================================ */
 
 let currentModel = 1;
 
@@ -85,9 +86,9 @@ let audioRequestNumber = 0;
 let progressAnimationFrame = null;
 
 
-// ============================================================
-// 4. CAMERA AND AR STATE
-// ============================================================
+/* ============================================================
+   4. CAMERA AND AR STATE
+============================================================ */
 
 let cameraStream = null;
 
@@ -111,16 +112,12 @@ let isARActive = false;
 
 let hasPlacedModel = false;
 
-
-// Only enable front/back camera switching on mobile devices.
-
-const isMobileDevice =
-    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+let lastHitTestLog = 0;
 
 
-// ============================================================
-// 5. HTML ELEMENTS
-// ============================================================
+/* ============================================================
+   5. HTML ELEMENTS
+============================================================ */
 
 const container =
     document.getElementById("model-container");
@@ -170,8 +167,7 @@ const totalDurationDisplay =
 const playIcon =
     document.getElementById("play-icon");
 
-
-// CAMERA ELEMENTS
+// Camera elements
 
 const cameraFeed =
     document.getElementById("camera-feed");
@@ -186,11 +182,12 @@ const placementMessage =
     document.getElementById("placement-message");
 
 
-// ============================================================
-// 6. CHECK REQUIRED HTML ELEMENTS
-// ============================================================
+/* ============================================================
+   6. CHECK REQUIRED ELEMENTS
+============================================================ */
 
 const requiredElements = [
+
     container,
     loadingMessage,
     languageSelect,
@@ -207,20 +204,21 @@ const requiredElements = [
     cameraFeed,
     cameraToggle,
     cameraMessage
+
 ];
 
 if (requiredElements.some(element => !element)) {
 
     throw new Error(
-        "A required viewer HTML element is missing. Check your HTML IDs."
+        "A required HTML element is missing. Check your HTML IDs."
     );
 
 }
 
 
-// ============================================================
-// 7. MODEL BUTTON AVAILABILITY
-// ============================================================
+/* ============================================================
+   7. MODEL BUTTON AVAILABILITY
+============================================================ */
 
 modelButtons.forEach(button => {
 
@@ -232,26 +230,31 @@ modelButtons.forEach(button => {
 });
 
 
-// ============================================================
-// 8. THREE.JS SCENE
-// ============================================================
+/* ============================================================
+   8. THREE.JS SCENE
+============================================================ */
 
 const scene = new THREE.Scene();
 
 
-// CAMERA
+/* CAMERA */
 
 const camera = new THREE.PerspectiveCamera(
+
     45,
+
     container.clientWidth / container.clientHeight,
+
     0.01,
+
     1000
+
 );
 
 camera.position.set(0, 0.3, 4.5);
 
 
-// RENDERER
+/* RENDERER */
 
 const renderer = new THREE.WebGLRenderer({
 
@@ -270,21 +273,21 @@ renderer.setSize(
     container.clientHeight
 );
 
-renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.outputColorSpace =
+    THREE.SRGBColorSpace;
 
 renderer.setClearColor(0x000000, 0);
 
 renderer.shadowMap.enabled = true;
 
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
+renderer.shadowMap.type =
+    THREE.PCFSoftShadowMap;
 
 // Enable WebXR
 
 renderer.xr.enabled = true;
 
-
-// Canvas layering
+// Canvas layout
 
 renderer.domElement.style.position = "absolute";
 
@@ -296,12 +299,14 @@ renderer.domElement.style.height = "100%";
 
 renderer.domElement.style.zIndex = "1";
 
+renderer.domElement.style.touchAction = "none";
+
 container.appendChild(renderer.domElement);
 
 
-// ============================================================
-// 9. CAMERA VIDEO LAYOUT
-// ============================================================
+/* ============================================================
+   9. WEBCAM VIDEO LAYOUT
+============================================================ */
 
 cameraFeed.style.position = "absolute";
 
@@ -324,13 +329,16 @@ cameraFeed.muted = true;
 cameraFeed.playsInline = true;
 
 
-// ============================================================
-// 10. ORBIT CONTROLS
-// ============================================================
+/* ============================================================
+   10. ORBIT CONTROLS
+============================================================ */
 
 const controls = new OrbitControls(
+
     camera,
+
     renderer.domElement
+
 );
 
 controls.enableDamping = true;
@@ -352,22 +360,25 @@ controls.target.set(0, 0, 0);
 controls.update();
 
 
-// ============================================================
-// 11. LIGHTING
-// ============================================================
+/* ============================================================
+   11. LIGHTING
+============================================================ */
 
 scene.add(
+
     new THREE.AmbientLight(
         0xffffff,
         1.5
     )
+
 );
 
 
-const directionalLight = new THREE.DirectionalLight(
-    0xffffff,
-    2
-);
+const directionalLight =
+    new THREE.DirectionalLight(
+        0xffffff,
+        2
+    );
 
 directionalLight.position.set(5, 8, 5);
 
@@ -375,20 +386,21 @@ scene.add(directionalLight);
 
 
 scene.add(
+
     new THREE.HemisphereLight(
         0xf4ead8,
         0x765b43,
         1
     )
+
 );
 
 
-// ============================================================
-// 12. AR PLACEMENT GROUP
-// ============================================================
+/* ============================================================
+   12. AR PLACEMENT GROUP
+============================================================ */
 
-// The model will be attached to this group.
-// The group follows the real-world surface position.
+// The group receives the real-world surface position.
 
 const placementGroup = new THREE.Group();
 
@@ -397,56 +409,66 @@ placementGroup.visible = false;
 scene.add(placementGroup);
 
 
-// ============================================================
-// 13. AR RETICLE
-// ============================================================
+/* ============================================================
+   13. AR RETICLE
+============================================================ */
 
-// This ring indicates where a real-world surface was detected.
+// Gold ring displayed when a surface is detected.
 
 const reticleGeometry = new THREE.RingGeometry(
+
     0.07,
+
     0.10,
-    32
+
+    48
+
 );
 
 reticleGeometry.rotateX(-Math.PI / 2);
 
 
-const reticleMaterial = new THREE.MeshBasicMaterial({
+const reticleMaterial =
+    new THREE.MeshBasicMaterial({
 
-    color: 0xd9b46a,
+        color: 0xd9b46a,
 
-    side: THREE.DoubleSide
+        side: THREE.DoubleSide,
 
-});
+        depthTest: false
+
+    });
 
 
 const reticle = new THREE.Mesh(
+
     reticleGeometry,
+
     reticleMaterial
+
 );
 
 reticle.matrixAutoUpdate = false;
+
+reticle.renderOrder = 10;
 
 reticle.visible = false;
 
 scene.add(reticle);
 
 
-// ============================================================
-// 14. GLTF LOADER
-// ============================================================
+/* ============================================================
+   14. GLTF LOADER
+============================================================ */
 
 const loader = new GLTFLoader();
 
 
-// ============================================================
-// 15. UPDATE MODEL SELECTION + COUNTER
-// ============================================================
+/* ============================================================
+   15. MODEL SELECTION
+============================================================ */
 
 function updateModelSelection() {
-
-    // Update current model number
 
     if (currentModelNumber) {
 
@@ -455,9 +477,6 @@ function updateModelSelection() {
 
     }
 
-
-    // Update total model number
-
     if (totalModelNumber) {
 
         totalModelNumber.textContent =
@@ -465,17 +484,17 @@ function updateModelSelection() {
 
     }
 
-
-    // Update active model button
-
     modelButtons.forEach(button => {
 
         const buttonModel =
             Number(button.dataset.model);
 
         button.classList.toggle(
+
             "active",
+
             buttonModel === currentModel
+
         );
 
     });
@@ -483,9 +502,9 @@ function updateModelSelection() {
 }
 
 
-// ============================================================
-// 16. RESET VIEWER CAMERA
-// ============================================================
+/* ============================================================
+   16. RESET DESKTOP CAMERA
+============================================================ */
 
 function resetCamera() {
 
@@ -498,9 +517,9 @@ function resetCamera() {
 }
 
 
-// ============================================================
-// 17. DISPOSE MODEL RESOURCES
-// ============================================================
+/* ============================================================
+   17. DISPOSE MODEL RESOURCES
+============================================================ */
 
 function disposeModelScene(model) {
 
@@ -508,23 +527,22 @@ function disposeModelScene(model) {
 
         if (!object.isMesh) return;
 
-
         if (object.geometry) {
 
             object.geometry.dispose();
 
         }
 
-
         const materials = Array.isArray(object.material)
+
             ? object.material
+
             : [object.material];
 
 
         materials.forEach(material => {
 
             if (!material) return;
-
 
             Object.values(material).forEach(value => {
 
@@ -536,7 +554,6 @@ function disposeModelScene(model) {
 
             });
 
-
             material.dispose();
 
         });
@@ -546,9 +563,9 @@ function disposeModelScene(model) {
 }
 
 
-// ============================================================
-// 18. REMOVE CURRENT MODEL
-// ============================================================
+/* ============================================================
+   18. REMOVE CURRENT MODEL
+============================================================ */
 
 function removeCurrentModel() {
 
@@ -559,7 +576,6 @@ function removeCurrentModel() {
         currentMixer = null;
 
     }
-
 
     if (currentModelObject) {
 
@@ -576,60 +592,58 @@ function removeCurrentModel() {
 }
 
 
-// ============================================================
-// 19. CENTER AND SCALE MODEL
-// ============================================================
+/* ============================================================
+   19. CENTER AND SCALE MODEL
+============================================================ */
 
 function positionModel(model) {
 
-    // Update all model transforms.
-
     model.updateMatrixWorld(true);
-
-
-    // Calculate bounding box.
 
     const boundingBox =
         new THREE.Box3().setFromObject(model);
 
-
     const center =
         boundingBox.getCenter(new THREE.Vector3());
-
 
     const size =
         boundingBox.getSize(new THREE.Vector3());
 
 
     currentModelDimension = Math.max(
+
         size.x,
+
         size.y,
+
         size.z
+
     );
 
 
-    if (currentModelDimension <= 0) {
+    if (
+        !Number.isFinite(currentModelDimension) ||
+        currentModelDimension <= 0
+    ) {
 
         currentModelDimension = 1;
 
     }
 
 
-    // Create wrapper.
-
     const wrapper = new THREE.Group();
 
     wrapper.add(model);
 
 
-    // Center model horizontally.
+    // Center horizontally.
 
     model.position.x -= center.x;
 
     model.position.z -= center.z;
 
 
-    // Place model's bottom at its local ground level.
+    // Put the bottom at ground level.
 
     model.position.y -= boundingBox.min.y;
 
@@ -637,26 +651,23 @@ function positionModel(model) {
     model.updateMatrixWorld(true);
 
 
-    // Scale model according to viewing mode.
+    // Use the correct scale for the current mode.
 
-    const targetSize =
-        isARActive ? AR_MODEL_SIZE : MODEL_SIZE;
+    const targetSize = isARActive
+
+        ? AR_MODEL_SIZE
+
+        : MODEL_SIZE;
 
 
     wrapper.scale.setScalar(
+
         targetSize / currentModelDimension
+
     );
 
 
-    // IMPORTANT:
-    // Normal 3D viewer starts at ground level.
-    // Only AR placement determines its real-world height.
-
     wrapper.position.set(0, 0, 0);
-
-
-    wrapper.userData.originalDimension =
-        currentModelDimension;
 
 
     return wrapper;
@@ -664,9 +675,9 @@ function positionModel(model) {
 }
 
 
-// ============================================================
-// 20. RESET AUDIO PROGRESS
-// ============================================================
+/* ============================================================
+   20. AUDIO PROGRESS RESET
+============================================================ */
 
 function resetAudioProgress() {
 
@@ -674,13 +685,11 @@ function resetAudioProgress() {
 
     progressAnimationFrame = null;
 
-
     progressRing.style.strokeDasharray =
         CIRCLE_CIRCUMFERENCE;
 
     progressRing.style.strokeDashoffset =
         CIRCLE_CIRCUMFERENCE;
-
 
     currentTimeDisplay.textContent = "0:00";
 
@@ -689,38 +698,40 @@ function resetAudioProgress() {
 }
 
 
-// ============================================================
-// 21. UPDATE PLAY BUTTON
-// ============================================================
+/* ============================================================
+   21. UPDATE PLAY BUTTON
+============================================================ */
 
 function updatePlayButton() {
 
     playIcon.textContent =
         isNarrationPlaying ? "Ⅱ" : "▶";
 
-
     narrationToggle.setAttribute(
+
         "aria-label",
+
         isNarrationPlaying
+
             ? "Pause narration"
+
             : "Play narration"
+
     );
 
 }
 
 
-// ============================================================
-// 22. UPDATE NARRATION SOURCE
-// ============================================================
+/* ============================================================
+   22. UPDATE NARRATION SOURCE
+============================================================ */
 
 function updateNarration() {
 
     const requestID = ++audioRequestNumber;
 
-
     const audioPath =
         `assets/audio/sound/${currentLanguage}/${currentModel}.mp3`;
-
 
     narrationAudio.pause();
 
@@ -728,11 +739,9 @@ function updateNarration() {
 
     narrationAudio.load();
 
-
     narrationAudio.src = audioPath;
 
     narrationAudio.load();
-
 
     isNarrationPlaying = false;
 
@@ -740,37 +749,31 @@ function updateNarration() {
 
     resetAudioProgress();
 
-
     narrationStatus.textContent =
         "Preparing narration...";
 
-
     console.log("Loading narration:", audioPath);
-
 
     return requestID;
 
 }
 
 
-// ============================================================
-// 23. PLAY NARRATION
-// ============================================================
+/* ============================================================
+   23. PLAY NARRATION
+============================================================ */
 
 async function autoPlayNarration(
+
     audioID = audioRequestNumber
+
 ) {
 
     if (audioID !== audioRequestNumber) return;
 
-
     try {
 
-        // Attempt playback immediately.
-        // Browser autoplay restrictions may still apply.
-
         await narrationAudio.play();
-
 
         if (audioID !== audioRequestNumber) {
 
@@ -780,31 +783,26 @@ async function autoPlayNarration(
 
         }
 
-
         isNarrationPlaying = true;
 
         narrationStatus.textContent =
             "Narration is playing.";
 
-
     } catch (error) {
 
         if (audioID !== audioRequestNumber) return;
 
-
         console.warn(
-            "Narration autoplay failed:",
+            "Narration playback failed:",
             error
         );
 
-
         isNarrationPlaying = false;
-
 
         if (error.name === "NotAllowedError") {
 
             narrationStatus.textContent =
-                "Model ready. Press play to hear the narration.";
+                "Press play to hear the narration.";
 
         } else {
 
@@ -815,15 +813,14 @@ async function autoPlayNarration(
 
     }
 
-
     updatePlayButton();
 
 }
 
 
-// ============================================================
-// 24. LOAD 3D MODEL
-// ============================================================
+/* ============================================================
+   24. LOAD 3D MODEL
+============================================================ */
 
 async function loadModel(modelNumberValue) {
 
@@ -846,12 +843,12 @@ async function loadModel(modelNumberValue) {
     updateModelSelection();
 
 
-    // Remove old model.
+    // Remove previous model.
 
     removeCurrentModel();
 
 
-    // Reset placement when selecting another model.
+    // Reset AR placement for a new model.
 
     if (isARActive) {
 
@@ -859,27 +856,21 @@ async function loadModel(modelNumberValue) {
 
         placementGroup.visible = false;
 
+        reticle.visible = false;
+
     }
 
 
-    // Reset narration.
+    // Update narration.
 
     narrationAudio.pause();
 
     narrationAudio.currentTime = 0;
 
-
-    // Load new audio.
-
     const audioID = updateNarration();
-
-
-    // Try autoplay immediately.
 
     autoPlayNarration(audioID);
 
-
-    // Reset desktop camera only outside AR.
 
     if (!isARActive) {
 
@@ -896,10 +887,6 @@ async function loadModel(modelNumberValue) {
         `Loading Model ${String(currentModel).padStart(2, "0")}...`;
 
 
-    narrationStatus.textContent =
-        "Loading your 3D experience.";
-
-
     const modelPath =
         `assets/models/${currentModel}.glb`;
 
@@ -909,10 +896,11 @@ async function loadModel(modelNumberValue) {
 
     try {
 
-        const gltf = await loader.loadAsync(modelPath);
+        const gltf =
+            await loader.loadAsync(modelPath);
 
 
-        // Ignore outdated loading requests.
+        // Prevent outdated models from replacing newer ones.
 
         if (requestID !== loadRequestNumber) {
 
@@ -930,37 +918,45 @@ async function loadModel(modelNumberValue) {
 
         const wrapper = positionModel(model);
 
-
         currentModelObject = wrapper;
 
 
-        // Add model to the correct scene group.
+        // IMPORTANT:
+        // Always attach the model to the correct group.
 
         if (isARActive) {
 
-    placementGroup.add(wrapper);
+            wrapper.scale.setScalar(
+                AR_MODEL_SIZE / currentModelDimension
+            );
 
-    placementGroup.visible = hasPlacedModel;
+            placementGroup.add(wrapper);
 
-} else {
+            // Keep hidden until the user places it.
 
-    scene.add(wrapper);
+            placementGroup.visible = hasPlacedModel;
 
-    const offset = MODEL_OFFSETS[currentModel] || {
-        x: 0,
-        y: -0.35,
-        z: 0
-    };
+        } else {
 
-    wrapper.position.set(
-        offset.x,
-        offset.y,
-        offset.z
-    );
+            const offset =
+                MODEL_OFFSETS[currentModel] || {
+                    x: 0,
+                    y: -0.35,
+                    z: 0
+                };
 
-}
+            wrapper.position.set(
+                offset.x,
+                offset.y,
+                offset.z
+            );
 
-        // GLB animations.
+            scene.add(wrapper);
+
+        }
+
+
+        // Load GLB animations.
 
         if (
             gltf.animations &&
@@ -969,7 +965,6 @@ async function loadModel(modelNumberValue) {
 
             currentMixer =
                 new THREE.AnimationMixer(model);
-
 
             gltf.animations.forEach(clip => {
 
@@ -998,16 +993,26 @@ async function loadModel(modelNumberValue) {
         );
 
 
+        if (isARActive && !hasPlacedModel) {
+
+            if (placementMessage) {
+
+                placementMessage.textContent =
+                    "Model ready! Scan for a surface to place it.";
+
+            }
+
+        }
+
+
     } catch (error) {
 
         if (requestID !== loadRequestNumber) return;
-
 
         console.error(
             `Failed to load ${modelPath}:`,
             error
         );
-
 
         loadingMessage.hidden = false;
 
@@ -1015,7 +1020,6 @@ async function loadModel(modelNumberValue) {
 
         loadingMessage.textContent =
             "Unable to load this 3D model.";
-
 
         narrationStatus.textContent =
             `Could not load Model ${currentModel}. Check the model file path.`;
@@ -1025,9 +1029,9 @@ async function loadModel(modelNumberValue) {
 }
 
 
-// ============================================================
-// 25. AUDIO TIME FORMATTING
-// ============================================================
+/* ============================================================
+   25. FORMAT AUDIO TIME
+============================================================ */
 
 function formatTime(seconds) {
 
@@ -1040,28 +1044,25 @@ function formatTime(seconds) {
 
     }
 
-
     const minutes = Math.floor(seconds / 60);
 
     const remainingSeconds =
         Math.floor(seconds % 60);
-
 
     return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 
 }
 
 
-// ============================================================
-// 26. AUDIO PROGRESS
-// ============================================================
+/* ============================================================
+   26. AUDIO PROGRESS
+============================================================ */
 
 function updateAudioProgress() {
 
     const duration = narrationAudio.duration;
 
     const currentTime = narrationAudio.currentTime;
-
 
     if (
         !Number.isFinite(duration) ||
@@ -1072,23 +1073,19 @@ function updateAudioProgress() {
 
     }
 
-
     const progress = Math.min(
         currentTime / duration,
         1
     );
 
-
     const offset =
         CIRCLE_CIRCUMFERENCE * (1 - progress);
-
 
     progressRing.style.strokeDasharray =
         CIRCLE_CIRCUMFERENCE;
 
     progressRing.style.strokeDashoffset =
         offset;
-
 
     currentTimeDisplay.textContent =
         formatTime(currentTime);
@@ -1102,7 +1099,6 @@ function updateAudioProgress() {
 function animateAudioProgress() {
 
     updateAudioProgress();
-
 
     if (
         !narrationAudio.paused &&
@@ -1141,18 +1137,21 @@ function stopProgressAnimation() {
 }
 
 
-// ============================================================
-// 27. AUDIO EVENT LISTENERS
-// ============================================================
+/* ============================================================
+   27. AUDIO EVENT LISTENERS
+============================================================ */
 
-narrationAudio.addEventListener("loadedmetadata", () => {
+narrationAudio.addEventListener(
+    "loadedmetadata",
+    () => {
 
-    totalDurationDisplay.textContent =
-        formatTime(narrationAudio.duration);
+        totalDurationDisplay.textContent =
+            formatTime(narrationAudio.duration);
 
-    updateAudioProgress();
+        updateAudioProgress();
 
-});
+    }
+);
 
 
 narrationAudio.addEventListener("play", () => {
@@ -1199,12 +1198,10 @@ narrationAudio.addEventListener("error", () => {
 
     stopProgressAnimation();
 
-
     console.error(
         "Audio file failed:",
         narrationAudio.currentSrc
     );
-
 
     narrationStatus.textContent =
         `Audio unavailable for Model ${currentModel} (${currentLanguage.toUpperCase()}).`;
@@ -1212,56 +1209,56 @@ narrationAudio.addEventListener("error", () => {
 });
 
 
-narrationAudio.addEventListener("timeupdate", () => {
+narrationAudio.addEventListener(
+    "timeupdate",
+    updateAudioProgress
+);
 
-    updateAudioProgress();
 
-});
+/* ============================================================
+   28. PLAY / PAUSE BUTTON
+============================================================ */
 
+narrationToggle.addEventListener(
+    "click",
+    async () => {
 
-// ============================================================
-// 28. PLAY / PAUSE BUTTON
-// ============================================================
+        if (narrationAudio.paused) {
 
-narrationToggle.addEventListener("click", async () => {
+            await autoPlayNarration();
 
-    if (narrationAudio.paused) {
+        } else {
 
-        await autoPlayNarration();
+            narrationAudio.pause();
 
-    } else {
+            narrationStatus.textContent =
+                "Narration paused.";
 
-        narrationAudio.pause();
-
-        narrationStatus.textContent =
-            "Narration paused.";
+        }
 
     }
+);
 
-});
 
-
-// ============================================================
-// 29. LANGUAGE SELECTION
-// ============================================================
+/* ============================================================
+   29. LANGUAGE SELECTION
+============================================================ */
 
 languageSelect.addEventListener("change", () => {
 
     const selectedLanguage = languageSelect.value;
 
-
     if (!AVAILABLE_LANGUAGES.includes(selectedLanguage)) {
+
         return;
+
     }
 
-
     currentLanguage = selectedLanguage;
-
 
     narrationAudio.pause();
 
     narrationAudio.currentTime = 0;
-
 
     const audioID = updateNarration();
 
@@ -1270,9 +1267,9 @@ languageSelect.addEventListener("change", () => {
 });
 
 
-// ============================================================
-// 30. MUTE / UNMUTE
-// ============================================================
+/* ============================================================
+   30. MUTE / UNMUTE
+============================================================ */
 
 soundToggle.addEventListener("click", () => {
 
@@ -1280,16 +1277,13 @@ soundToggle.addEventListener("click", () => {
 
     narrationAudio.muted = isMuted;
 
-
     soundToggle.textContent =
         isMuted ? "🔇" : "🔊";
-
 
     soundToggle.title =
         isMuted
             ? "Unmute narration"
             : "Mute narration";
-
 
     soundToggle.setAttribute(
         "aria-label",
@@ -1301,9 +1295,9 @@ soundToggle.addEventListener("click", () => {
 });
 
 
-// ============================================================
-// 31. MODEL BUTTONS
-// ============================================================
+/* ============================================================
+   31. MODEL BUTTONS
+============================================================ */
 
 modelButtons.forEach(button => {
 
@@ -1311,10 +1305,8 @@ modelButtons.forEach(button => {
 
         if (button.disabled) return;
 
-
         const selectedModel =
             Number(button.dataset.model);
-
 
         loadModel(selectedModel);
 
@@ -1323,22 +1315,22 @@ modelButtons.forEach(button => {
 });
 
 
-// ============================================================
-// 32. PREVIOUS / NEXT MODEL
-// ============================================================
+/* ============================================================
+   32. PREVIOUS / NEXT MODEL
+============================================================ */
 
 function changeModel(direction) {
 
     const currentIndex =
         AVAILABLE_MODELS.indexOf(currentModel);
 
-
     const nextIndex = (
+
         currentIndex +
         direction +
         AVAILABLE_MODELS.length
-    ) % AVAILABLE_MODELS.length;
 
+    ) % AVAILABLE_MODELS.length;
 
     loadModel(AVAILABLE_MODELS[nextIndex]);
 
@@ -1359,9 +1351,9 @@ nextButton.addEventListener("click", () => {
 });
 
 
-// ============================================================
-// 33. CAMERA VIDEO HELPERS
-// ============================================================
+/* ============================================================
+   33. CAMERA VIDEO HELPERS
+============================================================ */
 
 function stopCameraTracks() {
 
@@ -1376,7 +1368,6 @@ function stopCameraTracks() {
         cameraStream = null;
 
     }
-
 
     cameraFeed.pause();
 
@@ -1394,19 +1385,16 @@ async function refreshVideoDevices() {
         const devices =
             await navigator.mediaDevices.enumerateDevices();
 
-
         videoDevices = devices.filter(device => {
 
             return device.kind === "videoinput";
 
         });
 
-
         console.log(
             "Available cameras:",
             videoDevices.map(device => device.label)
         );
-
 
     } catch (error) {
 
@@ -1422,9 +1410,9 @@ async function refreshVideoDevices() {
 }
 
 
-// ============================================================
-// 34. START WEBCAM FALLBACK
-// ============================================================
+/* ============================================================
+   34. START WEBCAM FALLBACK
+============================================================ */
 
 async function startFallbackCamera(deviceId = null) {
 
@@ -1440,22 +1428,21 @@ async function startFallbackCamera(deviceId = null) {
 
     }
 
-
     stopCameraTracks();
-
 
     cameraMessage.textContent =
         "Starting camera...";
 
-
     try {
 
         const videoConstraints = deviceId
+
             ? {
                 deviceId: {
                     exact: deviceId
                 }
             }
+
             : {
                 facingMode: {
                     ideal: currentFacingMode
@@ -1477,30 +1464,22 @@ async function startFallbackCamera(deviceId = null) {
 
         await cameraFeed.play();
 
-
         cameraIsOn = true;
-
 
         const track =
             cameraStream.getVideoTracks()[0];
 
-
         const settings =
             track.getSettings();
-
 
         activeDeviceId =
             settings.deviceId || null;
 
 
-        // Show video background.
-
         cameraFeed.style.display = "block";
 
-
-        // Find available cameras.
-
         await refreshVideoDevices();
+
 
         cameraToggle.textContent = "📷";
 
@@ -1513,15 +1492,14 @@ async function startFallbackCamera(deviceId = null) {
 
 
         cameraMessage.textContent =
-            "Camera overlay mode. Real-world surface tracking is unavailable on this device.";
-
+            "Webcam overlay mode. Real-world surface tracking is unavailable.";
 
         if (placementMessage) {
 
             placementMessage.hidden = false;
 
             placementMessage.textContent =
-                "Your device is using camera overlay mode. The model can be viewed over the camera feed, but cannot be anchored to a real surface.";
+                "Your 3D model is displayed over the camera feed. Surface anchoring is unavailable in this mode.";
 
         }
 
@@ -1539,21 +1517,19 @@ async function startFallbackCamera(deviceId = null) {
             error
         );
 
-
         stopCameraTracks();
 
         cameraIsOn = false;
 
-
         if (error.name === "NotAllowedError") {
 
             cameraMessage.textContent =
-                "Camera permission denied. Allow camera access in your browser.";
+                "Camera permission denied. Allow camera access.";
 
         } else if (error.name === "NotFoundError") {
 
             cameraMessage.textContent =
-                "No camera was found on this device.";
+                "No camera was found.";
 
         } else if (error.name === "NotReadableError") {
 
@@ -1563,7 +1539,7 @@ async function startFallbackCamera(deviceId = null) {
         } else {
 
             cameraMessage.textContent =
-                "Unable to access camera. Check your camera permissions.";
+                "Unable to access camera.";
 
         }
 
@@ -1572,9 +1548,9 @@ async function startFallbackCamera(deviceId = null) {
 }
 
 
-// ============================================================
-// 35. STOP WEBCAM
-// ============================================================
+/* ============================================================
+   35. STOP WEBCAM
+============================================================ */
 
 function stopFallbackCamera() {
 
@@ -1584,20 +1560,17 @@ function stopFallbackCamera() {
 
     activeDeviceId = null;
 
-
     cameraToggle.textContent = "📷";
 
-    cameraToggle.title = "Start AR camera";
+    cameraToggle.title = "Start camera";
 
     cameraToggle.setAttribute(
         "aria-label",
-        "Start AR camera"
+        "Start camera"
     );
-
 
     cameraMessage.textContent =
         "Camera is currently off.";
-
 
     if (placementMessage) {
 
@@ -1605,15 +1578,14 @@ function stopFallbackCamera() {
 
     }
 
-
     console.log("Webcam stopped.");
 
 }
 
 
-// ============================================================
-// 37. MOVE MODEL INTO AR MODE
-// ============================================================
+/* ============================================================
+   36. MOVE MODEL INTO AR
+============================================================ */
 
 function prepareModelForAR() {
 
@@ -1623,32 +1595,46 @@ function prepareModelForAR() {
 
     reticle.visible = false;
 
+    if (!currentModelObject) {
 
-    if (!currentModelObject) return;
+        console.warn(
+            "Model is still loading. It will enter AR when ready."
+        );
 
+        return;
 
-    // Move the current model into the AR placement group.
+    }
+
+    // Remove from desktop scene.
 
     scene.remove(currentModelObject);
 
+    // Reset local position.
+
     currentModelObject.position.set(0, 0, 0);
 
+    // Apply AR scale.
 
     currentModelObject.scale.setScalar(
+
         AR_MODEL_SIZE / currentModelDimension
+
     );
 
+    // Attach to AR group.
 
     placementGroup.add(currentModelObject);
 
     placementGroup.visible = false;
 
+    console.log("Model prepared for AR.");
+
 }
 
 
-// ============================================================
-// 38. RESTORE MODEL TO DESKTOP VIEWER
-// ============================================================
+/* ============================================================
+   37. RESTORE MODEL TO DESKTOP
+============================================================ */
 
 function restoreModelFromAR() {
 
@@ -1658,85 +1644,117 @@ function restoreModelFromAR() {
 
     hasPlacedModel = false;
 
-
     if (!currentModelObject) return;
-
 
     placementGroup.remove(currentModelObject);
 
-    const offset = MODEL_OFFSETS[currentModel] || {
-    x: 0,
-    y: -0.35,
-    z: 0
-};
+    const offset =
+        MODEL_OFFSETS[currentModel] || {
+            x: 0,
+            y: -0.35,
+            z: 0
+        };
 
-currentModelObject.position.set(
-    offset.x,
-    offset.y,
-    offset.z
-);
-
-    currentModelObject.scale.setScalar(
-        MODEL_SIZE / currentModelDimension
+    currentModelObject.position.set(
+        offset.x,
+        offset.y,
+        offset.z
     );
 
+    currentModelObject.scale.setScalar(
+
+        MODEL_SIZE / currentModelDimension
+
+    );
 
     scene.add(currentModelObject);
 
-
     resetCamera();
+
+    console.log("Model restored to desktop viewer.");
 
 }
 
 
-// ============================================================
-// 39. PLACE MODEL ON REAL-WORLD SURFACE
-// ============================================================
+/* ============================================================
+   38. PLACE MODEL ON DETECTED SURFACE
+============================================================ */
 
 function placeModelOnSurface() {
 
-    if (!reticle.visible) return;
+    if (!isARActive) return;
 
+    if (!reticle.visible) {
 
-    // Read detected surface position.
+        console.warn(
+            "Placement failed: No detected surface."
+        );
+
+        if (placementMessage) {
+
+            placementMessage.textContent =
+                "No surface detected. Move your phone slowly.";
+
+        }
+
+        return;
+
+    }
+
+    if (!currentModelObject) {
+
+        console.warn(
+            "Placement failed: Model is not loaded."
+        );
+
+        return;
+
+    }
+
+    // Copy the detected surface position.
+
+    const surfaceMatrix = reticle.matrix;
 
     placementGroup.position.setFromMatrixPosition(
-        reticle.matrix
+        surfaceMatrix
     );
 
+    // Copy detected surface orientation.
 
-    // Read detected surface orientation.
+    const rotationMatrix =
+        new THREE.Matrix4().extractRotation(
+            surfaceMatrix
+        );
 
     placementGroup.quaternion.setFromRotationMatrix(
-        reticle.matrix
+        rotationMatrix
     );
 
+    // Show model.
 
     placementGroup.visible = true;
 
     hasPlacedModel = true;
 
-
     console.log(
-        "3D model placed on detected surface."
+        "MODEL SUCCESSFULLY PLACED ON REAL-WORLD SURFACE."
     );
-
 
     if (placementMessage) {
 
         placementMessage.hidden = false;
 
         placementMessage.textContent =
-            "Model placed! Move around to view it from different angles. Tap another surface to reposition.";
+            "Model placed! Tap another detected surface to reposition.";
 
     }
 
 }
 
 
-// ============================================================
-// 40. UPDATE AR SURFACE DETECTION
-// ============================================================
+/* ============================================================
+   39. UPDATE SURFACE DETECTION
+============================================================ */
 
 function updateHitTest(frame) {
 
@@ -1746,10 +1764,19 @@ function updateHitTest(frame) {
         !localReferenceSpace
     ) {
 
+        reticle.visible = false;
+
         return;
 
     }
 
+    // Check if this is a valid XR frame.
+
+    if (typeof frame.getHitTestResults !== "function") {
+
+        return;
+
+    }
 
     const hitTestResults =
         frame.getHitTestResults(hitTestSource);
@@ -1762,24 +1789,50 @@ function updateHitTest(frame) {
         const pose =
             hit.getPose(localReferenceSpace);
 
+        if (!pose) {
 
-        if (pose) {
+            reticle.visible = false;
 
-            reticle.visible = true;
-
-            reticle.matrix.fromArray(
-                pose.transform.matrix
-            );
+            return;
 
         }
 
+        // Apply detected surface transform.
 
-        if (placementMessage) {
+        reticle.matrix.fromArray(
+            pose.transform.matrix
+        );
+
+        reticle.matrixWorldNeedsUpdate = true;
+
+        reticle.visible = true;
+
+
+        // Update instructions only before placement.
+
+        if (
+            placementMessage &&
+            !hasPlacedModel
+        ) {
 
             placementMessage.hidden = false;
 
             placementMessage.textContent =
-                "Surface detected! Tap the screen to place your 3D model.";
+                "Surface detected! Tap the screen to place your model.";
+
+        }
+
+
+        // Debug: confirm that tracking is working.
+
+        if (Date.now() - lastHitTestLog > 2000) {
+
+            console.log(
+                "AR SURFACE DETECTED:",
+                hitTestResults.length
+            );
+
+            lastHitTestLog = Date.now();
 
         }
 
@@ -1787,8 +1840,10 @@ function updateHitTest(frame) {
 
         reticle.visible = false;
 
-
-        if (placementMessage) {
+        if (
+            placementMessage &&
+            !hasPlacedModel
+        ) {
 
             placementMessage.hidden = false;
 
@@ -1802,39 +1857,39 @@ function updateHitTest(frame) {
 }
 
 
-// ============================================================
-// 41. START REAL WEBXR AR
-// ============================================================
+/* ============================================================
+   40. START REAL WEBXR AR
+============================================================ */
 
 async function startARSession() {
 
     if (!navigator.xr) {
 
         throw new Error(
-            "WebXR is not supported on this device."
+            "WebXR is unavailable in this browser."
         );
 
     }
 
+    // IMPORTANT:
+    // Do not await isSessionSupported() before requestSession.
+    // Request the session directly from the button interaction.
 
-    const supported =
-        await navigator.xr.isSessionSupported("immersive-ar");
+    renderer.xr.enabled = true;
 
-
-    if (!supported) {
-
-        throw new Error(
-            "Immersive AR is not supported."
-        );
-
-    }
+    renderer.xr.setReferenceSpaceType("local");
 
 
-    // Request real-world AR and surface hit testing.
+    let session = null;
 
-    const session =
-        await navigator.xr.requestSession(
+    try {
+
+        // Request AR session.
+
+        session = await navigator.xr.requestSession(
+
             "immersive-ar",
+
             {
 
                 requiredFeatures: [
@@ -1850,120 +1905,227 @@ async function startARSession() {
                 }
 
             }
+
         );
 
 
-    arSession = session;
+        arSession = session;
+
+        // Register cleanup immediately.
+
+        session.addEventListener(
+
+            "end",
+
+            onARSessionEnd,
+
+            { once: true }
+
+        );
 
 
-    // Stop webcam fallback if it was running.
+        // Stop webcam if necessary.
 
-    stopCameraTracks();
+        stopCameraTracks();
 
-
-    // Hide webcam.
-
-    cameraFeed.style.display = "none";
+        cameraFeed.style.display = "none";
 
 
-    // Set up WebXR.
+        // Connect Three.js to WebXR.
 
-    renderer.xr.setReferenceSpaceType("local");
-
-    await renderer.xr.setSession(session);
+        await renderer.xr.setSession(session);
 
 
-    isARActive = true;
+        // Get the exact reference space used by Three.js.
 
-    cameraIsOn = true;
-
-
-    // Move model into AR placement group.
-
-    prepareModelForAR();
+        localReferenceSpace =
+            renderer.xr.getReferenceSpace();
 
 
-    // Reset desktop orbit controls.
+        // Fallback if Three.js does not return it.
 
-    controls.enabled = false;
+        if (!localReferenceSpace) {
 
+            localReferenceSpace =
+                await session.requestReferenceSpace("local");
 
-    // Get reference spaces.
-
-    localReferenceSpace =
-        await session.requestReferenceSpace("local");
-
-
-    viewerSpace =
-        await session.requestReferenceSpace("viewer");
+        }
 
 
-    // Request hit testing.
+        if (!localReferenceSpace) {
 
-    hitTestSource =
-        await session.requestHitTestSource({
+            throw new Error(
+                "Unable to obtain the AR reference space."
+            );
 
-            space: viewerSpace
-
-        });
-
-
-    // Tap screen to place or reposition model.
-
-    session.addEventListener(
-        "select",
-        placeModelOnSurface
-    );
+        }
 
 
-    // UI
+        // Request viewer space.
 
-    cameraToggle.textContent = "✕";
-
-    cameraToggle.title = "Exit AR";
-
-    cameraToggle.setAttribute(
-        "aria-label",
-        "Exit AR"
-    );
+        viewerSpace =
+            await session.requestReferenceSpace("viewer");
 
 
-    cameraMessage.textContent =
-        "Real-world AR is active.";
+        // Create hit-test source.
+
+        hitTestSource =
+            await session.requestHitTestSource({
+
+                space: viewerSpace
+
+            });
 
 
-    if (placementMessage) {
+        if (!hitTestSource) {
 
-        placementMessage.hidden = false;
+            throw new Error(
+                "Unable to initialize surface detection."
+            );
 
-        placementMessage.textContent =
-            "Move your phone slowly to find a surface. Tap to place your 3D model.";
+        }
+
+
+        // Activate AR only after hit testing is initialized.
+
+        isARActive = true;
+
+        cameraIsOn = true;
+
+        hasPlacedModel = false;
+
+
+        // Move the existing model into the AR group.
+
+        prepareModelForAR();
+
+
+        // Disable OrbitControls.
+
+        controls.enabled = false;
+
+
+        // Reset reticle.
+
+        reticle.visible = false;
+
+
+        // Register tap-to-place interaction.
+
+        session.addEventListener(
+
+            "select",
+
+            placeModelOnSurface
+
+        );
+
+
+        // Update camera button.
+
+        cameraToggle.textContent = "✕";
+
+        cameraToggle.title = "Exit AR";
+
+        cameraToggle.setAttribute(
+            "aria-label",
+            "Exit AR"
+        );
+
+
+        cameraMessage.textContent =
+            "Real-world AR is active.";
+
+
+        if (placementMessage) {
+
+            placementMessage.hidden = false;
+
+            placementMessage.textContent =
+                "Move your phone slowly to find a flat surface.";
+
+        }
+
+
+        console.log(
+            "WEBXR AR SESSION STARTED SUCCESSFULLY."
+        );
+
+        console.log(
+            "SURFACE HIT TESTING INITIALIZED."
+        );
+
+        console.log(
+            "Model ready:",
+            Boolean(currentModelObject)
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "AR STARTUP ERROR:",
+            error
+        );
+
+
+        // End incomplete AR session.
+
+        if (session) {
+
+            try {
+
+                await session.end();
+
+            } catch (endError) {
+
+                console.warn(
+                    "AR cleanup error:",
+                    endError
+                );
+
+            }
+
+        }
+
+
+        // Reset state.
+
+        arSession = null;
+
+        hitTestSource = null;
+
+        viewerSpace = null;
+
+        localReferenceSpace = null;
+
+        isARActive = false;
+
+        cameraIsOn = false;
+
+        hasPlacedModel = false;
+
+        reticle.visible = false;
+
+        placementGroup.visible = false;
+
+        controls.enabled = true;
+
+
+        throw error;
 
     }
-
-
-    console.log("WebXR AR session started.");
-
-
-    // Handle session ending.
-
-    session.addEventListener(
-        "end",
-        onARSessionEnd,
-        { once: true }
-    );
 
 }
 
 
-// ============================================================
-// 42. END WEBXR AR
-// ============================================================
+/* ============================================================
+   41. STOP WEBXR AR
+============================================================ */
 
 async function stopARSession() {
 
     if (!arSession) return;
-
 
     try {
 
@@ -1981,14 +2143,13 @@ async function stopARSession() {
 }
 
 
-// ============================================================
-// 43. AR SESSION ENDED
-// ============================================================
+/* ============================================================
+   42. AR SESSION ENDED
+============================================================ */
 
 function onARSessionEnd() {
 
     console.log("WebXR AR session ended.");
-
 
     if (hitTestSource) {
 
@@ -1998,24 +2159,34 @@ function onARSessionEnd() {
 
     }
 
-
     viewerSpace = null;
 
     localReferenceSpace = null;
 
     arSession = null;
 
-
     isARActive = false;
 
     cameraIsOn = false;
 
+    hasPlacedModel = false;
+
+    reticle.visible = false;
+
+    placementGroup.visible = false;
+
+
+    // Restore desktop model.
 
     restoreModelFromAR();
 
 
+    // Restore OrbitControls.
+
     controls.enabled = true;
 
+
+    // Restore camera button.
 
     cameraToggle.textContent = "📷";
 
@@ -2027,12 +2198,8 @@ function onARSessionEnd() {
     );
 
 
-    cameraSwitch.disabled = true;
-
-
     cameraMessage.textContent =
         "AR session ended.";
-
 
     if (placementMessage) {
 
@@ -2040,92 +2207,124 @@ function onARSessionEnd() {
 
     }
 
+    console.log(
+        "Desktop viewer restored."
+    );
+
 }
 
 
-// ============================================================
-// 44. START AR OR WEBCAM FALLBACK
-// ============================================================
+/* ============================================================
+   43. START AR OR WEBCAM FALLBACK
+============================================================ */
 
 async function startExperience() {
 
-    // First attempt real-world WebXR AR.
+    cameraMessage.textContent =
+        "Starting augmented reality...";
 
-    if (navigator.xr) {
 
-        try {
+    try {
 
-            await startARSession();
+        // Try real AR first.
 
-            return;
+        await startARSession();
 
-        } catch (error) {
+        return;
 
-            console.warn(
-                "WebXR unavailable. Switching to webcam fallback:",
-                error
-            );
+    } catch (error) {
+
+        console.warn(
+            "Real AR unavailable:",
+            error
+        );
+
+        const reason =
+            error.message || "Unknown AR error";
+
+
+        // Reset AR state.
+
+        isARActive = false;
+
+        controls.enabled = true;
+
+        restoreModelFromAR();
+
+
+        // Start webcam fallback.
+
+        await startFallbackCamera();
+
+
+        if (cameraIsOn) {
+
+            cameraMessage.textContent =
+                "Webcam overlay active. AR unavailable: " +
+                reason;
+
+            if (placementMessage) {
+
+                placementMessage.hidden = false;
+
+                placementMessage.textContent =
+                    "Real-world surface placement is unavailable in webcam mode.";
+
+            }
 
         }
 
     }
 
-
-    // If WebXR is unsupported, use normal camera.
-
-    isARActive = false;
-
-    controls.enabled = true;
-
-
-    await startFallbackCamera();
-
 }
 
 
-// ============================================================
-// 45. CAMERA / AR BUTTON
-// ============================================================
+/* ============================================================
+   44. CAMERA / AR BUTTON
+============================================================ */
 
-cameraToggle.addEventListener("click", async () => {
+cameraToggle.addEventListener(
+    "click",
+    async () => {
 
-    // If real AR is active, exit AR.
+        // Exit real AR.
 
-    if (isARActive) {
+        if (isARActive) {
 
-        await stopARSession();
+            await stopARSession();
 
-        return;
+            return;
+
+        }
+
+
+        // Stop webcam fallback.
+
+        if (cameraIsOn) {
+
+            stopFallbackCamera();
+
+            return;
+
+        }
+
+
+        // User interaction may unlock audio.
+
+        autoPlayNarration();
+
+
+        // Start AR or fallback.
+
+        await startExperience();
 
     }
+);
 
 
-    // If fallback camera is active, stop it.
-
-    if (cameraIsOn) {
-
-        stopFallbackCamera();
-
-        return;
-
-    }
-
-
-    // A user gesture can help unlock audio playback.
-
-    autoPlayNarration();
-
-
-    // Start real AR or fallback camera.
-
-    await startExperience();
-
-});
-
-
-// ============================================================
-// 46. RESPONSIVE VIEWER
-// ============================================================
+/* ============================================================
+   45. RESPONSIVE VIEWER
+============================================================ */
 
 function resizeViewer() {
 
@@ -2133,30 +2332,31 @@ function resizeViewer() {
 
     const height = container.clientHeight;
 
-
     if (!width || !height) return;
-
 
     camera.aspect = width / height;
 
     camera.updateProjectionMatrix();
 
-
     renderer.setSize(width, height);
 
     renderer.setPixelRatio(
+
         Math.min(window.devicePixelRatio, 2)
+
     );
 
 }
 
+window.addEventListener(
+    "resize",
+    resizeViewer
+);
 
-window.addEventListener("resize", resizeViewer);
 
-
-// ============================================================
-// 47. ANIMATION LOOP
-// ============================================================
+/* ============================================================
+   46. ANIMATION LOOP
+============================================================ */
 
 const clock = new THREE.Clock();
 
@@ -2166,7 +2366,7 @@ function animate(time, frame) {
     const delta = clock.getDelta();
 
 
-    // Update GLB animations.
+    // Update model animations.
 
     if (currentMixer) {
 
@@ -2175,7 +2375,7 @@ function animate(time, frame) {
     }
 
 
-    // Update real-world surface detection.
+    // Update AR hit testing.
 
     if (isARActive && frame) {
 
@@ -2184,7 +2384,7 @@ function animate(time, frame) {
     }
 
 
-    // Orbit controls only outside real AR.
+    // Update desktop OrbitControls.
 
     if (!isARActive) {
 
@@ -2200,44 +2400,47 @@ function animate(time, frame) {
 }
 
 
-// Use Three.js animation loop for both normal viewer and WebXR.
+// Use Three.js animation loop for desktop and AR.
 
 renderer.setAnimationLoop(animate);
 
 
-// ============================================================
-// 48. CLEAN UP
-// ============================================================
+/* ============================================================
+   47. CLEANUP
+============================================================ */
 
-window.addEventListener("beforeunload", () => {
+window.addEventListener(
+    "beforeunload",
+    () => {
 
-    stopCameraTracks();
+        stopCameraTracks();
 
-    narrationAudio.pause();
+        narrationAudio.pause();
 
-    cancelAnimationFrame(progressAnimationFrame);
+        cancelAnimationFrame(
+            progressAnimationFrame
+        );
 
-    if (hitTestSource) {
+        if (hitTestSource) {
 
-        hitTestSource.cancel();
+            hitTestSource.cancel();
+
+        }
 
     }
+);
 
-});
 
-
-// ============================================================
-// 49. INITIALIZE VIEWER
-// ============================================================
+/* ============================================================
+   48. INITIALIZE VIEWER
+============================================================ */
 
 languageSelect.value = currentLanguage;
 
 narrationAudio.muted = isMuted;
 
-
 progressRing.style.strokeDasharray =
     CIRCLE_CIRCUMFERENCE;
-
 
 resetAudioProgress();
 
@@ -2247,12 +2450,10 @@ updatePlayButton();
 
 resizeViewer();
 
-
 cameraFeed.style.display = "none";
 
 cameraMessage.textContent =
     "Camera is currently off.";
-
 
 if (placementMessage) {
 
@@ -2261,6 +2462,10 @@ if (placementMessage) {
 }
 
 
-// Load first model.
+// Load first available model.
 
 loadModel(1);
+
+console.log(
+    "Kinoingan & Suminundu 3D viewer initialized."
+);
