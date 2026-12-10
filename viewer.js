@@ -39,10 +39,20 @@ const AVAILABLE_LANGUAGES = ["en", "bm", "dusun"];
 // Desktop viewer model size
 const MODEL_SIZE = 3;
 
+const MODEL_OFFSETS = {
+
+    1: { x: 0.15, y: -0.95, z: 0.00 },
+    2: { x: 0.15, y: -0.95, z: 0.00 },
+    3: { x: 0.15, y: -0.95, z: 0.00 },
+
+    6: { x: -0.05, y: -0.98, z: 0.00 },
+    9: { x: -0.05, y: -0.98, z: 0.00 },
+    11: { x: -0.12, y: -0.98, z: 0.00 }
+
+};
+
 // Real-world AR model size, in approximate metres
 const AR_MODEL_SIZE = 0.5;
-
-const MODEL_VERTICAL_OFFSET = 0.25;
 
 const CIRCLE_RADIUS = 45;
 
@@ -559,12 +569,12 @@ function removeCurrentModel() {
 
 function positionModel(model) {
 
-    // Update all nested model transforms first.
+    // Update all model transforms.
 
     model.updateMatrixWorld(true);
 
 
-    // Calculate the complete model bounding box.
+    // Calculate bounding box.
 
     const boundingBox =
         new THREE.Box3().setFromObject(model);
@@ -592,27 +602,29 @@ function positionModel(model) {
     }
 
 
-    // Create a wrapper around the GLB model.
+    // Create wrapper.
 
     const wrapper = new THREE.Group();
 
     wrapper.add(model);
 
 
-    // Center horizontally and place the bottom
-    // of the model at ground level.
+    // Center model horizontally.
 
     model.position.x -= center.x;
 
-    model.position.y -= boundingBox.min.y;
-
     model.position.z -= center.z;
+
+
+    // Place model's bottom at its local ground level.
+
+    model.position.y -= boundingBox.min.y;
 
 
     model.updateMatrixWorld(true);
 
 
-    // Select appropriate scale for current mode.
+    // Scale model according to viewing mode.
 
     const targetSize =
         isARActive ? AR_MODEL_SIZE : MODEL_SIZE;
@@ -623,16 +635,15 @@ function positionModel(model) {
     );
 
 
-    // Store the original dimension for future rescaling.
+    // IMPORTANT:
+    // Normal 3D viewer starts at ground level.
+    // Only AR placement determines its real-world height.
+
+    wrapper.position.set(0, 0, 0);
+
 
     wrapper.userData.originalDimension =
         currentModelDimension;
-
-
-    // Desktop viewer vertical offset.
-
-    wrapper.position.y =
-        isARActive ? 0 : MODEL_VERTICAL_OFFSET;
 
 
     return wrapper;
@@ -914,18 +925,27 @@ async function loadModel(modelNumberValue) {
 
         if (isARActive) {
 
-            placementGroup.add(wrapper);
+    placementGroup.add(wrapper);
 
-            placementGroup.visible = hasPlacedModel;
+    placementGroup.visible = hasPlacedModel;
 
-        } else {
+} else {
 
-            scene.add(wrapper);
+    scene.add(wrapper);
 
-            wrapper.position.y = MODEL_VERTICAL_OFFSET;
+    const offset = MODEL_OFFSETS[currentModel] || {
+        x: 0,
+        y: -0.35,
+        z: 0
+    };
 
-        }
+    wrapper.position.set(
+        offset.x,
+        offset.y,
+        offset.z
+    );
 
+}
 
         // GLB animations.
 
@@ -1745,11 +1765,10 @@ function restoreModelFromAR() {
     placementGroup.remove(currentModelObject);
 
     currentModelObject.position.set(
-        0,
-        MODEL_VERTICAL_OFFSET,
-        0
-    );
-
+    MODEL_OFFSET_X,
+    MODEL_OFFSET_Y,
+    MODEL_OFFSET_Z
+);
 
     currentModelObject.scale.setScalar(
         MODEL_SIZE / currentModelDimension
