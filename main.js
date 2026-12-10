@@ -443,8 +443,11 @@ async function loadModel(page, loader) {
         `Loading Page ${page.targetIndex + 1}...`
     );
 
-    const gltf =
-        await loader.loadAsync(page.model);
+    console.log("GLB REQUEST:", page.model);
+
+const gltf = await loader.loadAsync(page.model);
+
+console.log("GLB SUCCESS:", page.model);
 
 
     const modelWrapper =
