@@ -1,4 +1,3 @@
-
 /* ============================================================
    KINOINGAN & SUMINUNDU
    3D MODEL VIEWER + REAL-WORLD AUGMENTED REALITY
@@ -25,6 +24,9 @@ import { GLTFLoader } from
 import { OrbitControls } from
     "three/addons/controls/OrbitControls.js";
 
+import { DRACOLoader } from
+    "three/addons/loaders/DRACOLoader.js";
+
 
 /* ============================================================
    2. CONFIGURATION
@@ -32,7 +34,7 @@ import { OrbitControls } from
 
 const TOTAL_MODELS = 12;
 
-const AVAILABLE_MODELS = [1, 2, 3, 6, 9, 11];
+const AVAILABLE_MODELS = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12];
 
 const AVAILABLE_LANGUAGES = ["en", "bm", "dusun"];
 
@@ -48,10 +50,15 @@ const MODEL_OFFSETS = {
     1: { x: 0.15, y: -0.95, z: 0.00 },
     2: { x: 0.15, y: -0.95, z: 0.00 },
     3: { x: 0.15, y: -0.95, z: 0.00 },
+    4: { x: 0.15, y: -0.95, z: 0.00 },
 
     6: { x: -0.05, y: -0.98, z: 0.00 },
+    7: { x: -0.05, y: -0.98, z: 0.00 },
+    8: { x: -0.05, y: -0.98, z: 0.00 },
     9: { x: -0.05, y: -0.98, z: 0.00 },
-    11: { x: -0.12, y: -0.98, z: 0.00 }
+    10: { x: 0.10, y: -0.98, z: 0.00 },
+    11: { x: -0.12, y: -0.98, z: 0.00 },
+    12: { x: -0.12, y: -0.98, z: 0.00 }
 
 };
 
@@ -457,7 +464,20 @@ scene.add(reticle);
    14. GLTF LOADER
 ============================================================ */
 
+// Draco decoder support for Draco-compressed GLB models.
+const dracoLoader = new DRACOLoader();
+
+dracoLoader.setDecoderPath(
+    "https://www.gstatic.com/draco/versioned/decoders/1.5.7/"
+);
+
+dracoLoader.setDecoderConfig({
+    type: "js"
+});
+
 const loader = new GLTFLoader();
+
+loader.setDRACOLoader(dracoLoader);
 
 
 /* ============================================================
@@ -1622,8 +1642,6 @@ function prepareModelForAR() {
     placementGroup.add(currentModelObject);
 
     placementGroup.visible = false;
-
-    console.log("Model prepared for AR.");
 
 }
 
