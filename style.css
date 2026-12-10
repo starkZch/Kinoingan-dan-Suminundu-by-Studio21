@@ -505,6 +505,8 @@ p {
 /* 10. VIEWER PAGE */
 
 .viewer-page {
+    position: relative;
+
     width: 100%;
     height: 100vh;
     height: 100dvh;
@@ -524,7 +526,7 @@ p {
     );
 
     color: var(--viewer-cream);
-    font-family: Arial, sans-serif;
+    font-family: var(--body-font, "DM Sans"), Arial, sans-serif;
 }
 
 .viewer-page * {
@@ -532,7 +534,9 @@ p {
 }
 
 
-/* 11. MAIN CONTAINER */
+/* =========================================================
+   11. MAIN CONTAINER
+========================================================= */
 
 .viewer-container {
     position: relative;
@@ -551,7 +555,9 @@ p {
 }
 
 
-/* 12. VIEWER DISPLAY */
+/* =========================================================
+   12. VIEWER DISPLAY
+========================================================= */
 
 .viewer-display {
     position: fixed;
@@ -573,6 +579,7 @@ p {
     box-shadow: none;
 
     overflow: hidden;
+
     pointer-events: auto;
 }
 
@@ -587,10 +594,14 @@ p {
     height: 100%;
 
     overflow: hidden;
+
+    background: transparent;
 }
 
 
-/* 13. CAMERA BACKGROUND */
+/* =========================================================
+   13. CAMERA BACKGROUND
+========================================================= */
 
 #camera-feed {
     position: absolute;
@@ -605,7 +616,17 @@ p {
     object-fit: cover;
 
     background: #000;
+
+    transform: none;
 }
+
+/* Camera active */
+
+#camera-feed.active {
+    display: block;
+}
+
+/* Front camera mirroring is handled separately if needed */
 
 
 /* CAMERA STATUS MESSAGE */
@@ -623,7 +644,9 @@ p {
 
     transform: translate(-50%, -50%);
 
-    background: rgba(30, 35, 25, 0.85);
+    background: rgba(30, 35, 25, 0.88);
+    border: 1px solid rgba(196, 164, 106, 0.35);
+
     color: white;
 
     font-size: 13px;
@@ -633,13 +656,16 @@ p {
     border-radius: 20px;
 
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 
     pointer-events: none;
 
     opacity: 0;
     visibility: hidden;
 
-    transition: 0.4s ease;
+    transition:
+        opacity 0.4s ease,
+        visibility 0.4s ease;
 }
 
 #camera-message.show {
@@ -653,6 +679,12 @@ p {
 #camera-toggle,
 #camera-switch {
     cursor: pointer;
+
+    transition:
+        background 0.3s ease,
+        color 0.3s ease,
+        border-color 0.3s ease,
+        transform 0.3s ease;
 }
 
 #camera-toggle:disabled,
@@ -661,61 +693,26 @@ p {
     cursor: not-allowed;
 }
 
+/* Camera active state */
 
-/*  14. THREE.JS CANVAS */
+#camera-toggle.camera-active {
+    background: var(--viewer-gold);
+    color: var(--viewer-forest);
 
-#model-container canvas {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
+    border-color: var(--viewer-gold);
 
-    width: 100%;
-    height: 100%;
+    box-shadow: 0 0 12px rgba(196, 164, 106, 0.3);
+}
 
-    background: transparent;
+#camera-switch:not(:disabled):hover,
+#camera-toggle:not(:disabled):hover {
+    transform: translateY(-2px);
 }
 
 
-#placement-message {
-    position: absolute;
-    top: 58%;
-    left: 50%;
-    z-index: 6;
-
-    width: max-content;
-    max-width: calc(100% - 40px);
-
-    padding: 13px 22px;
-
-    transform: translate(-50%, -50%);
-
-    background: rgba(23, 43, 36, 0.88);
-    border: 1px solid rgba(196, 164, 106, 0.55);
-
-    border-radius: 30px;
-
-    color: var(--viewer-cream);
-
-    font-size: 13px;
-    line-height: 1.5;
-    text-align: center;
-
-    backdrop-filter: blur(12px);
-
-    pointer-events: none;
-
-    opacity: 0;
-    visibility: hidden;
-
-    transition: opacity 0.35s ease,
-                visibility 0.35s ease;
-}
-
-#placement-message.show {
-    opacity: 1;
-    visibility: visible;
-}
-
+/* =========================================================
+   14. THREE.JS CANVAS
+========================================================= */
 
 #model-container canvas {
     position: absolute;
@@ -733,7 +730,55 @@ p {
 }
 
 
-/* 15. LOADING MESSAGE */
+/* PLACEMENT MESSAGE */
+
+#placement-message {
+    position: absolute;
+    top: 58%;
+    left: 50%;
+    z-index: 6;
+
+    width: max-content;
+    max-width: calc(100% - 40px);
+
+    padding: 13px 22px;
+
+    transform: translate(-50%, -50%);
+
+    background: rgba(23, 43, 36, 0.9);
+    border: 1px solid rgba(196, 164, 106, 0.55);
+
+    border-radius: 30px;
+
+    color: var(--viewer-cream);
+
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: center;
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    pointer-events: none;
+
+    opacity: 1;
+    visibility: visible;
+
+    transition:
+        opacity 0.35s ease,
+        visibility 0.35s ease;
+}
+
+/* Hidden placement message */
+
+#placement-message[hidden] {
+    display: none;
+}
+
+
+/* =========================================================
+   15. LOADING MESSAGE
+========================================================= */
 
 #loading-message {
     position: absolute;
@@ -741,26 +786,45 @@ p {
     left: 50%;
     z-index: 5;
 
+    width: max-content;
+    max-width: calc(100% - 40px);
+
+    padding: 12px 20px;
+
     transform: translate(-50%, -50%);
+
+    background: rgba(23, 43, 36, 0.82);
+    border: 1px solid rgba(196, 164, 106, 0.25);
+
+    border-radius: 20px;
 
     color: var(--viewer-gold);
 
-    font-size: 15px;
+    font-size: 14px;
     letter-spacing: 1px;
     text-align: center;
+
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 
     pointer-events: none;
 }
 
+#loading-message.hidden {
+    display: none;
+}
 
-/* 16. VIEWER HEADER */
+
+/* =========================================================
+   16. VIEWER HEADER
+========================================================= */
 
 .viewer-header {
     position: relative;
-    z-index: 3;
+    z-index: 10;
 
     display: grid;
-    grid-template-columns: 50px 1fr 150px;
+    grid-template-columns: 50px auto 1fr;
 
     align-items: center;
 
@@ -772,7 +836,6 @@ p {
 
     pointer-events: none;
 }
-
 
 /* BACK BUTTON */
 
@@ -791,8 +854,9 @@ p {
     color: var(--viewer-cream);
 
     font-size: 25px;
+    text-decoration: none;
 
-    transition: 0.3s;
+    transition: 0.3s ease;
 
     pointer-events: auto;
 }
@@ -805,35 +869,59 @@ p {
 }
 
 
-/* MODEL NUMBER */
+/* VIEWER HEADING */
 
-.viewer-header h2 {
-    margin: 0;
+.viewer-heading {
+    text-align: left;
+
+    justify-self: start;
+
+    pointer-events: none;
+}
+
+.viewer-heading .eyebrow {
+    display: block;
+
+    color: var(--viewer-gold);
+
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+}
+
+.viewer-heading h1 {
+    margin: 4px 0 0;
 
     color: var(--viewer-cream);
 
-    font-size: 20px;
-    letter-spacing: 3px;
-    text-align: center;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: 25px;
+    font-weight: 500;
+    letter-spacing: 2px;
 
     text-shadow: 0 2px 10px #172b24;
 }
 
 
-/* 17. LANGUAGE & SOUND CONTROLS */
+/* =========================================================
+   17. LANGUAGE, SOUND & CAMERA CONTROLS
+========================================================= */
 
 .viewer-settings {
     display: flex;
     justify-content: flex-end;
+    justify-self: end;
     align-items: center;
 
-    gap: 10px;
+    gap: 9px;
 
     pointer-events: auto;
 }
 
 #language-select,
-#sound-toggle {
+#sound-toggle,
+#camera-toggle,
+#camera-switch {
     height: 42px;
 
     border: 1px solid var(--viewer-border);
@@ -845,9 +933,13 @@ p {
     cursor: pointer;
 }
 
+/* LANGUAGE */
+
 #language-select {
     padding: 0 10px;
-    font-size: 13px;
+
+    font-family: var(--body-font, "DM Sans"), Arial, sans-serif;
+    font-size: 12px;
 }
 
 #language-select option {
@@ -855,12 +947,15 @@ p {
     color: var(--viewer-cream);
 }
 
+
+/* SOUND BUTTON */
+
 #sound-toggle {
     width: 42px;
 
-    font-size: 19px;
+    font-size: 17px;
 
-    transition: 0.3s;
+    transition: 0.3s ease;
 }
 
 #sound-toggle:hover {
@@ -869,15 +964,47 @@ p {
 }
 
 
-/*18. MODEL NAVIGATION */
+/* CAMERA ON / EXIT AR BUTTON */
+
+#camera-toggle {
+    min-width: 42px;
+    padding: 0 11px;
+
+    font-size: 17px;
+}
+
+#camera-toggle:hover {
+    background: var(--viewer-gold);
+    color: var(--viewer-forest);
+}
+
+
+/* FRONT / BACK CAMERA BUTTON */
+
+#camera-switch {
+    width: 42px;
+
+    font-size: 17px;
+}
+
+#camera-switch:hover:not(:disabled) {
+    background: var(--viewer-gold);
+    color: var(--viewer-forest);
+}
+
+
+/* =========================================================
+   18. MODEL NAVIGATION
+========================================================= */
 
 .model-navigation {
     position: relative;
-    z-index: 3;
+    z-index: 10;
 
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: center;
 
     width: 100%;
 
@@ -902,7 +1029,7 @@ p {
 
     cursor: pointer;
 
-    transition: 0.3s;
+    transition: 0.3s ease;
 }
 
 .model-button:hover:not(:disabled) {
@@ -927,20 +1054,58 @@ p {
     cursor: not-allowed;
 }
 
+/* =========================================================
+   18A. CURRENT MODEL COUNTER
+========================================================= */
 
-/*19. BOTTOM MODEL CONTROLS*/
+.model-counter {
+    position: relative;
+    z-index: 10;
+
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+
+    width: 100%;
+
+    margin: 10px auto 0;
+    gap: 6px;
+
+    font-family: var(--body-font, "DM Sans"), Arial, sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 2px;
+
+    color: var(--viewer-gold);
+
+    pointer-events: none;
+}
+
+.counter-divider {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+#total-model-number {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 16px;
+}
+
+/* =========================================================
+   19. BOTTOM MODEL CONTROLS
+========================================================= */
 
 .viewer-controls {
     position: fixed;
     left: 50%;
     bottom: 65px;
-    z-index: 4;
+    z-index: 10;
 
     display: flex;
     justify-content: center;
     align-items: center;
 
     width: max-content;
+    max-width: calc(100% - 30px);
 
     margin: 0;
     padding: 0;
@@ -967,11 +1132,11 @@ p {
 
     cursor: pointer;
 
-    transition: 0.3s;
+    transition: 0.3s ease;
 }
 
 
-/* PREVIOUS / NEXT BUTTONS */
+/* PREVIOUS / NEXT */
 
 .viewer-arrow {
     width: 48px;
@@ -990,9 +1155,9 @@ p {
 }
 
 
-/*
+/* =========================================================
    20. NARRATION CONTROL
- */
+========================================================= */
 
 .narration-control {
     display: flex;
@@ -1059,18 +1224,12 @@ p {
     pointer-events: none;
 }
 
-
-/* PROGRESS RING BACKGROUND */
-
 .progress-ring-bg {
     fill: none;
 
     stroke: rgba(196, 164, 106, 0.25);
     stroke-width: 4;
 }
-
-
-/* GOLD PROGRESS RING */
 
 .progress-ring-fill {
     fill: none;
@@ -1106,7 +1265,7 @@ p {
 
     gap: 5px;
 
-    font-family: var(--body-font);
+    font-family: var(--body-font, "DM Sans"), Arial, sans-serif;
     font-size: 11px;
     letter-spacing: 1px;
 
@@ -1118,15 +1277,15 @@ p {
 }
 
 
-/*
+/* =========================================================
    21. NARRATION STATUS
-*/
+========================================================= */
 
 .narration-status {
     position: fixed;
     left: 50%;
     bottom: 20px;
-    z-index: 4;
+    z-index: 10;
 
     width: 90%;
 
@@ -1147,9 +1306,9 @@ p {
 }
 
 
-/*
+/* =========================================================
    22. MOBILE RESPONSIVE
- */
+========================================================= */
 
 @media (max-width: 600px) {
 
@@ -1162,8 +1321,13 @@ p {
         gap: 8px;
     }
 
-    .viewer-header h2 {
-        font-size: 12px;
+    .viewer-heading .eyebrow {
+        font-size: 8px;
+        letter-spacing: 1.5px;
+    }
+
+    .viewer-heading h1 {
+        font-size: 19px;
         letter-spacing: 1px;
     }
 
@@ -1179,24 +1343,43 @@ p {
     }
 
     #language-select,
-    #sound-toggle {
+    #sound-toggle,
+    #camera-toggle,
+    #camera-switch {
         height: 38px;
     }
 
     #language-select {
-        padding: 0 5px;
-        font-size: 11px;
+        width: 57px;
+        padding: 0 4px;
+
+        font-size: 10px;
     }
 
-    #sound-toggle {
-        width: 38px;
-        font-size: 17px;
+    #sound-toggle,
+    #camera-switch {
+        width: 35px;
+        padding: 0;
+
+        font-size: 14px;
+    }
+
+    #camera-toggle {
+        min-width: 35px;
+        padding: 0;
+
+        font-size: 14px;
     }
 
     .model-navigation {
         margin-top: 20px;
         gap: 6px;
     }
+
+    .model-counter {
+    margin-top: 12px;
+    font-size: 13px;
+}
 
     .model-button {
         width: 40px;
@@ -1225,16 +1408,36 @@ p {
         font-size: 20px;
     }
 
+    .audio-duration {
+        font-size: 10px;
+    }
+
     .narration-status {
         bottom: 18px;
+        font-size: 11px;
+    }
+
+    #placement-message {
+        top: 60%;
+
+        max-width: calc(100% - 30px);
+
+        padding: 11px 17px;
+
+        font-size: 11px;
+    }
+
+    #camera-message {
+        max-width: calc(100% - 30px);
+
         font-size: 11px;
     }
 }
 
 
-/* 
+/* =========================================================
    23. SMALL SCREEN HEIGHT
- */
+========================================================= */
 
 @media (max-height: 500px) {
 
@@ -1242,15 +1445,40 @@ p {
         padding-top: 12px;
     }
 
+    .viewer-header {
+        gap: 8px;
+    }
+
+    .viewer-heading h1 {
+        font-size: 19px;
+    }
+
     .model-navigation {
         margin-top: 12px;
+        gap: 6px;
+    }
+
+    .model-button {
+        height: 34px;
     }
 
     .viewer-controls {
         bottom: 35px;
     }
 
+    .viewer-play {
+        width: 52px;
+        height: 52px;
+
+        min-width: 52px;
+        min-height: 52px;
+    }
+
     .narration-status {
         bottom: 8px;
+    }
+
+    #placement-message {
+        top: 55%;
     }
 }
