@@ -416,13 +416,9 @@ scene.add(placementGroup);
 // Gold ring displayed when a surface is detected.
 
 const reticleGeometry = new THREE.RingGeometry(
-
-    0.07,
-
-    0.10,
-
-    48
-
+    0.12,
+    0.16,
+    64
 );
 
 reticleGeometry.rotateX(-Math.PI / 2);
@@ -1676,6 +1672,7 @@ function restoreModelFromAR() {
 }
 
 
+
 /* ============================================================
    38. PLACE MODEL ON DETECTED SURFACE
 ============================================================ */
@@ -1684,177 +1681,120 @@ function placeModelOnSurface() {
 
     if (!isARActive) return;
 
-    if (!reticle.visible) {
+    if (!hitTestSource || !reticle.visible) {
 
-        console.warn(
-            "Placement failed: No detected surface."
-        );
+        console.warn("No detected surface yet.");
 
         if (placementMessage) {
-
             placementMessage.textContent =
-                "No surface detected. Move your phone slowly.";
-
+                "No surface detected. Move your phone slowly and try again.";
         }
 
         return;
-
     }
 
     if (!currentModelObject) {
 
-        console.warn(
-            "Placement failed: Model is not loaded."
-        );
+        console.warn("3D model is not ready.");
+
+        if (placementMessage) {
+            placementMessage.textContent =
+                "Please wait for the 3D model to finish loading.";
+        }
 
         return;
-
     }
 
-    // Copy the detected surface position.
-
-    const surfaceMatrix = reticle.matrix;
-
+    // Get detected surface position.
     placementGroup.position.setFromMatrixPosition(
-        surfaceMatrix
+        reticle.matrix
     );
 
-    // Copy detected surface orientation.
+    // Get detected surface rotation.
+    const rotationMatrix = new THREE.Matrix4();
 
-    const rotationMatrix =
-        new THREE.Matrix4().extractRotation(
-            surfaceMatrix
-        );
+    rotationMatrix.extractRotation(reticle.matrix);
 
     placementGroup.quaternion.setFromRotationMatrix(
         rotationMatrix
     );
 
-    // Show model.
-
+    // Show the model.
     placementGroup.visible = true;
 
     hasPlacedModel = true;
 
-    console.log(
-        "MODEL SUCCESSFULLY PLACED ON REAL-WORLD SURFACE."
-    );
+    console.log("3D MODEL PLACED SUCCESSFULLY.");
 
     if (placementMessage) {
 
         placementMessage.hidden = false;
 
         placementMessage.textContent =
-            "Model placed! Tap another detected surface to reposition.";
+            "Model placed! Tap another surface to reposition.";
 
     }
 
 }
 
 
+
+
 /* ============================================================
-   39. UPDATE SURFACE DETECTION
+   39. UPDATE WEBXR SURFACE DETECTION
 ============================================================ */
 
 function updateHitTest(frame) {
 
-    if (
-        !isARActive ||
-        !hitTestSource ||
-        !localReferenceSpace
-    ) {
+    if (!isARActive || !hitTestSource || !localReferenceSpace) {
+        reticle.visible = false;
+        return;
+    }
+
+    const results = frame.getHitTestResults(hitTestSource);
+
+    if (!results || results.length === 0) {
 
         reticle.visible = false;
 
-        return;
-
-    }
-
-    // Check if this is a valid XR frame.
-
-    if (typeof frame.getHitTestResults !== "function") {
-
-        return;
-
-    }
-
-    const hitTestResults =
-        frame.getHitTestResults(hitTestSource);
-
-
-    if (hitTestResults.length > 0) {
-
-        const hit = hitTestResults[0];
-
-        const pose =
-            hit.getPose(localReferenceSpace);
-
-        if (!pose) {
-
-            reticle.visible = false;
-
-            return;
-
-        }
-
-        // Apply detected surface transform.
-
-        reticle.matrix.fromArray(
-            pose.transform.matrix
-        );
-
-        reticle.matrixWorldNeedsUpdate = true;
-
-        reticle.visible = true;
-
-
-        // Update instructions only before placement.
-
-        if (
-            placementMessage &&
-            !hasPlacedModel
-        ) {
-
-            placementMessage.hidden = false;
-
-            placementMessage.textContent =
-                "Surface detected! Tap the screen to place your model.";
-
-        }
-
-
-        // Debug: confirm that tracking is working.
-
-        if (Date.now() - lastHitTestLog > 2000) {
-
-            console.log(
-                "AR SURFACE DETECTED:",
-                hitTestResults.length
-            );
-
-            lastHitTestLog = Date.now();
-
-        }
-
-    } else {
-
-        reticle.visible = false;
-
-        if (
-            placementMessage &&
-            !hasPlacedModel
-        ) {
-
-            placementMessage.hidden = false;
-
+        if (placementMessage && !hasPlacedModel) {
             placementMessage.textContent =
                 "Move your phone slowly to find a flat surface.";
-
         }
 
+        return;
+    }
+
+    const hit = results[0];
+
+    const pose = hit.getPose(localReferenceSpace);
+
+    if (!pose) {
+        reticle.visible = false;
+        return;
+    }
+
+    // Apply the real-world surface transformation.
+    reticle.matrix.fromArray(pose.transform.matrix);
+
+    reticle.matrixWorldNeedsUpdate = true;
+
+    // Make the reticle visible.
+    reticle.visible = true;
+
+    // Update its world transformation.
+    reticle.updateMatrixWorld(true);
+
+    if (placementMessage && !hasPlacedModel) {
+        placementMessage.hidden = false;
+
+        placementMessage.textContent =
+            "Surface detected! Tap your screen to place the 3D model.";
     }
 
 }
+
+
 
 
 /* ============================================================
@@ -1864,165 +1804,89 @@ function updateHitTest(frame) {
 async function startARSession() {
 
     if (!navigator.xr) {
-
-        throw new Error(
-            "WebXR is unavailable in this browser."
-        );
-
+        throw new Error("WebXR is unavailable.");
     }
-
-    // IMPORTANT:
-    // Do not await isSessionSupported() before requestSession.
-    // Request the session directly from the button interaction.
 
     renderer.xr.enabled = true;
 
     renderer.xr.setReferenceSpaceType("local");
 
-
     let session = null;
 
     try {
 
-        // Request AR session.
-
+        // Request immersive AR.
         session = await navigator.xr.requestSession(
-
             "immersive-ar",
-
             {
-
-                requiredFeatures: [
-                    "hit-test"
-                ],
-
-                optionalFeatures: [
-                    "dom-overlay"
-                ],
+                requiredFeatures: ["hit-test"],
+                optionalFeatures: ["dom-overlay"],
 
                 domOverlay: {
                     root: container
                 }
-
             }
-
         );
-
 
         arSession = session;
 
-        // Register cleanup immediately.
-
         session.addEventListener(
-
             "end",
-
             onARSessionEnd,
-
             { once: true }
-
         );
 
-
-        // Stop webcam if necessary.
-
+        // Stop webcam fallback.
         stopCameraTracks();
 
         cameraFeed.style.display = "none";
 
-
-        // Connect Three.js to WebXR.
-
+        // Connect WebXR to Three.js.
         await renderer.xr.setSession(session);
 
-
-        // Get the exact reference space used by Three.js.
-
-        localReferenceSpace =
-            renderer.xr.getReferenceSpace();
-
-
-        // Fallback if Three.js does not return it.
+        // IMPORTANT:
+        // Use the same reference space as Three.js rendering.
+        localReferenceSpace = renderer.xr.getReferenceSpace();
 
         if (!localReferenceSpace) {
-
-            localReferenceSpace =
-                await session.requestReferenceSpace("local");
-
+            throw new Error("Local AR reference space unavailable.");
         }
 
+        // Request viewer reference space.
+        viewerSpace = await session.requestReferenceSpace("viewer");
 
-        if (!localReferenceSpace) {
-
-            throw new Error(
-                "Unable to obtain the AR reference space."
-            );
-
-        }
-
-
-        // Request viewer space.
-
-        viewerSpace =
-            await session.requestReferenceSpace("viewer");
-
-
-        // Create hit-test source.
-
-        hitTestSource =
-            await session.requestHitTestSource({
-
-                space: viewerSpace
-
-            });
-
+        // Initialize hit testing.
+        hitTestSource = await session.requestHitTestSource({
+            space: viewerSpace
+        });
 
         if (!hitTestSource) {
-
-            throw new Error(
-                "Unable to initialize surface detection."
-            );
-
+            throw new Error("Hit-test source initialization failed.");
         }
 
-
-        // Activate AR only after hit testing is initialized.
-
+        // Activate AR.
         isARActive = true;
 
         cameraIsOn = true;
 
         hasPlacedModel = false;
 
-
-        // Move the existing model into the AR group.
-
+        // Prepare the current model.
         prepareModelForAR();
 
-
-        // Disable OrbitControls.
-
+        // Disable desktop controls.
         controls.enabled = false;
 
-
         // Reset reticle.
-
         reticle.visible = false;
 
-
-        // Register tap-to-place interaction.
-
+        // Listen for actual AR screen selections.
         session.addEventListener(
-
             "select",
-
             placeModelOnSurface
-
         );
 
-
-        // Update camera button.
-
+        // Update UI.
         cameraToggle.textContent = "✕";
 
         cameraToggle.title = "Exit AR";
@@ -2032,64 +1896,36 @@ async function startARSession() {
             "Exit AR"
         );
 
-
         cameraMessage.textContent =
             "Real-world AR is active.";
-
 
         if (placementMessage) {
 
             placementMessage.hidden = false;
 
             placementMessage.textContent =
-                "Move your phone slowly to find a flat surface.";
+                "Move your phone slowly to scan your surroundings.";
 
         }
 
-
-        console.log(
-            "WEBXR AR SESSION STARTED SUCCESSFULLY."
-        );
-
-        console.log(
-            "SURFACE HIT TESTING INITIALIZED."
-        );
-
-        console.log(
-            "Model ready:",
-            Boolean(currentModelObject)
-        );
-
+        console.log("WEBXR AR STARTED.");
+        console.log("HIT TEST SOURCE READY.");
+        console.log("LOCAL REFERENCE SPACE:", localReferenceSpace);
 
     } catch (error) {
 
-        console.error(
-            "AR STARTUP ERROR:",
-            error
-        );
+        console.error("AR STARTUP ERROR:", error);
 
-
-        // End incomplete AR session.
-
+        // Clean up incomplete session.
         if (session) {
 
             try {
-
                 await session.end();
-
             } catch (endError) {
-
-                console.warn(
-                    "AR cleanup error:",
-                    endError
-                );
-
+                console.warn(endError);
             }
 
         }
-
-
-        // Reset state.
 
         arSession = null;
 
@@ -2111,12 +1947,12 @@ async function startARSession() {
 
         controls.enabled = true;
 
-
         throw error;
 
     }
 
 }
+
 
 
 /* ============================================================
@@ -2365,38 +2201,19 @@ function animate(time, frame) {
 
     const delta = clock.getDelta();
 
-
-    // Update model animations.
-
     if (currentMixer) {
-
         currentMixer.update(delta);
-
     }
-
-
-    // Update AR hit testing.
 
     if (isARActive && frame) {
-
         updateHitTest(frame);
-
     }
-
-
-    // Update desktop OrbitControls.
 
     if (!isARActive) {
-
         controls.update();
-
     }
 
-
-    // Render scene.
-
     renderer.render(scene, camera);
-
 }
 
 
