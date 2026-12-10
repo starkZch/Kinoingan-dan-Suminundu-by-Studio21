@@ -468,16 +468,20 @@ p {
 }
 
 .footer-message {
+    width: 100%;
     max-width: 750px;
-    margin: 0 auto;
+
+    margin: 12px auto 0;
+    padding: 0;
 
     color: #E8E0D0;
 
     font-size: 15px;
     line-height: 1.8;
+
     text-align: center;
 
-    transform: translateX(20px);
+    transform: none;
 }
 
 
