@@ -1,0 +1,383 @@
+
+/* =========================================================
+   KINOINGAN & SUMINUNDU
+   RESPONSIVE HERO SECTION
+   DESKTOP + TABLET + MOBILE
+========================================================= */
+
+
+/* =========================================================
+   1. TABLET LANDSCAPE
+   901px - 1100px
+========================================================= */
+
+@media (max-width: 1100px) {
+
+    .hero {
+        padding: 125px 6% 75px;
+    }
+
+    .hero-main {
+        grid-template-columns: minmax(0, 1fr) 300px;
+        column-gap: 25px;
+
+        max-width: 100%;
+    }
+
+    .hero-content {
+        max-width: 100%;
+    }
+
+    .hero-content h1 {
+        font-size: clamp(3.2rem, 5.5vw, 4.8rem);
+    }
+
+    .hero-description {
+        font-size: 1rem;
+    }
+
+    /* BOOK */
+
+    .book-container {
+        width: 100%;
+        transform: none;
+    }
+
+    .book-cover {
+        width: 100%;
+        max-width: 300px;
+    }
+
+}
+
+
+/* =========================================================
+   2. TABLET PORTRAIT
+   600px - 900px
+
+   Stack the text and book vertically.
+========================================================= */
+
+@media (max-width: 900px) {
+
+    .hero {
+        min-height: 100svh;
+
+        height: auto;
+
+        padding: 125px 7% 75px;
+    }
+
+    .hero-main {
+        display: grid;
+
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+
+        justify-items: center;
+        align-items: center;
+
+        width: 100%;
+        max-width: 700px;
+
+        gap: 45px;
+    }
+
+
+    /* HERO TEXT */
+
+    .hero-content {
+        width: 100%;
+        max-width: 650px;
+
+        margin: 0 auto;
+
+        text-align: center;
+    }
+
+    .hero-content .eyebrow {
+        margin-bottom: 18px;
+
+        font-size: 0.72rem;
+        letter-spacing: 2px;
+    }
+
+    .hero-content h1 {
+        align-items: center;
+
+        margin-bottom: 20px;
+
+        font-size: clamp(3.5rem, 8vw, 5rem);
+        line-height: 0.95;
+    }
+
+    .hero-content h1 .title-conjunction {
+        margin: 3px 0;
+
+        transform: none;
+
+        font-size: 0.8em;
+    }
+
+    .hero-description {
+        max-width: 550px;
+
+        margin: 0 auto 28px;
+
+        font-size: 1rem;
+        line-height: 1.8;
+    }
+
+
+    /* HERO BUTTONS */
+
+    .hero-buttons {
+        justify-content: center;
+        align-items: center;
+
+        width: 100%;
+    }
+
+
+    /* 3D BOOK */
+
+    .book-container {
+        width: 100%;
+
+        justify-content: center;
+
+        transform: none;
+    }
+
+    .book-cover {
+        width: min(100%, 290px);
+        max-width: 290px;
+    }
+
+}
+
+
+/* =========================================================
+   3. MOBILE PHONES
+   600px and below
+========================================================= */
+
+@media (max-width: 600px) {
+
+    .hero {
+        min-height: 100svh;
+
+        height: auto;
+
+        padding: 115px 6% 65px;
+
+        overflow: hidden;
+    }
+
+    .hero-main {
+        grid-template-columns: 1fr;
+
+        gap: 35px;
+
+        width: 100%;
+    }
+
+
+    /* HERO TEXT */
+
+    .hero-content {
+        width: 100%;
+        max-width: 100%;
+
+        text-align: center;
+    }
+
+    .hero-content .eyebrow {
+        margin-bottom: 17px;
+
+        font-size: 0.62rem;
+        letter-spacing: 1.7px;
+        line-height: 1.9;
+    }
+
+    .hero-content h1 {
+        align-items: center;
+
+        margin-bottom: 20px;
+
+        font-size: clamp(2.8rem, 11vw, 4rem);
+        line-height: 0.95;
+    }
+
+    .hero-content h1 span {
+        white-space: nowrap;
+    }
+
+    .hero-content h1 .title-conjunction {
+        margin: 4px 0;
+
+        font-size: 0.75em;
+
+        transform: none;
+    }
+
+    .hero-description {
+        max-width: 420px;
+
+        margin: 0 auto 25px;
+
+        font-size: 0.92rem;
+        line-height: 1.8;
+    }
+
+
+    /* HERO BUTTONS */
+
+    .hero-buttons {
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: center;
+        justify-content: center;
+
+        width: 100%;
+
+        gap: 13px;
+    }
+
+    .hero-button {
+        width: fit-content;
+
+        max-width: 100%;
+
+        padding: 14px 20px;
+
+        font-size: 0.82rem;
+    }
+
+
+    /* 3D BOOK */
+
+    .book-container {
+        width: 100%;
+
+        display: flex;
+
+        justify-content: center;
+        align-items: center;
+
+        margin: 0 auto;
+
+        transform: none;
+    }
+
+    .book-cover {
+        width: clamp(190px, 60vw, 265px);
+
+        max-width: 265px;
+
+        aspect-ratio: 1410 / 2000;
+    }
+
+    /* Preserve the 3D appearance at a smaller size */
+
+    .book-front {
+        transform: translateZ(10px);
+    }
+
+    .book-back {
+        transform: rotateY(180deg) translateZ(10px);
+    }
+
+    .book-side {
+        right: -12px;
+
+        width: 24px;
+    }
+
+    .book-spine {
+        left: -11px;
+
+        width: 22px;
+    }
+
+    .book-top,
+    .book-bottom {
+        height: 16px;
+    }
+
+    .book-top {
+        top: -8px;
+    }
+
+    .book-bottom {
+        bottom: -7px;
+    }
+
+}
+
+
+/* =========================================================
+   4. SMALL PHONES
+   380px and below
+========================================================= */
+
+@media (max-width: 380px) {
+
+    .hero {
+        padding: 105px 5% 55px;
+    }
+
+    .hero-main {
+        gap: 30px;
+    }
+
+    .hero-content .eyebrow {
+        font-size: 0.57rem;
+        letter-spacing: 1.3px;
+    }
+
+    .hero-content h1 {
+        font-size: clamp(2.5rem, 10.5vw, 3rem);
+    }
+
+    .hero-description {
+        font-size: 0.85rem;
+    }
+
+    .hero-button {
+        padding: 13px 17px;
+
+        font-size: 0.76rem;
+    }
+
+    .book-cover {
+        width: 205px;
+    }
+
+}
+
+
+/* =========================================================
+   5. VERY SHORT SCREENS
+========================================================= */
+
+@media (max-height: 650px) and (min-width: 901px) {
+
+    .hero {
+        min-height: 100vh;
+
+        padding-top: 110px;
+        padding-bottom: 45px;
+    }
+
+    .hero-content h1 {
+        font-size: clamp(3rem, 5vw, 4.5rem);
+    }
+
+    .book-cover {
+        max-width: 270px;
+    }
+
+}
