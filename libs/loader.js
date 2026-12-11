@@ -1,16 +1,22 @@
 import {GLTFLoader} from "./three.js-r132/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "./three.js-r132/examples/jsm/loaders/DRACOLoader.js";
 import * as THREE from "./three.js-r132/build/three.module.js";
+
+// Draco decoder configuration.
+const dracoLoader = new DRACOLoader();
+
+dracoLoader.setDecoderPath(
+  "https://www.gstatic.com/draco/versioned/decoders/1.5.9/"
+);
 
 //const THREE = window.MINDAR.IMAGE? window.MINDAR.IMAGE.THREE: window.MINDAR.FACE.THREE;
 
+const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(dracoLoader);
 export const loadGLTF = (path) => {
-  return new Promise((resolve, reject) => {
-    const loader = new GLTFLoader();
-    loader.load(path, (gltf) => {
-      resolve(gltf);
-    });
-  });
-}
+  return gltfLoader.loadAsync(path);
+};
+
 
 export const loadAudio = (path) => {
   return new Promise((resolve, reject) => {
