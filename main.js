@@ -33,6 +33,10 @@ const status = document.querySelector("#status");
 let activePage = null;
 let pageObjects = [];
 
+const anchors = [];
+const pageObjectsByIndex = new Map();
+let pendingTargetIndex = null;
+
 const loadingScreen = document.querySelector("#loading-screen");
 const loadingText = document.querySelector("#loading-text");
 const loadingProgress = document.querySelector("#loading-progress");
@@ -57,13 +61,12 @@ const addLighting = (scene) => {
   scene.add(light);
 };
 
-// 7. LOAD THE MODEL AND AUDIO ----------------------------------
-// Load the GLB and its narration audio together.
+
+// 7. LOAD THE MODEL --------------------------------------------
+// Load only the GLB model.
+// Narration will be loaded separately when its page is scanned.
 const loadModel = async (page) => {
-  const [gltf, audioBuffer] = await Promise.all([
-    loadGLTF(page.model),
-    loadAudio(page.audio)
-  ]);
+  const gltf = await loadGLTF(page.model);
 
   const model = gltf.scene;
 
@@ -71,8 +74,9 @@ const loadModel = async (page) => {
   model.position.set(page.position.x, page.position.y, page.position.z);
   model.rotation.x = MODEL_ROTATION_X;
 
-  return { gltf, audioBuffer };
+  return gltf;
 };
+
 
 // 8. ANIMATION SYSTEM ------------------------------------------
 // Models 1-4 and 6-12 play their animations automatically.
@@ -152,22 +156,136 @@ const stopActivePage = () => {
   activePage = null;
 };
 
-// 10. ATTACH MODELS TO IMAGE TARGETS ---------------------------
-// Each anchor connects one GLB model to its corresponding image.
-const addModelToAnchor = (mindarThree, page, gltf, audioBuffer, listener) => {
-  const anchor = mindarThree.addAnchor(page.targetIndex);
+
+// 10. IMAGE ANCHORS AND MODEL ATTACHMENT -----------------------
+
+// Create all 12 image anchors before starting the camera.
+const createAnchors = (mindarThree) => {
+  PAGES.forEach((page) => {
+    const anchor = mindarThree.addAnchor(page.targetIndex);
+
+    anchors[page.targetIndex] = anchor;
+
+    // TARGET FOUND.
+    anchor.onTargetFound = () => {
+      const pageObject = pageObjectsByIndex.get(page.targetIndex);
+
+      // The model may still be downloading.
+if (!pageObject) {
+  pendingTargetIndex = page.targetIndex;
+
+  if (status) {
+    status.textContent = "This page is still loading. Please wait...";
+  }
+
+  return;
+}
+      activatePage(pageObject);
+    };
+
+    // TARGET LOST.
+    anchor.onTargetLost = () => {
+  const pageObject = pageObjectsByIndex.get(page.targetIndex);
+
+  if (pageObject && activePage === pageObject) {
+    stopActivePage();
+  }
+
+  // Clear the pending page if the user moves away.
+  if (pendingTargetIndex === page.targetIndex) {
+    pendingTargetIndex = null;
+  }
+
+  if (status) {
+    status.textContent = "Point the camera at the image";
+  }
+};
+  });
+};
+
+// Activate a page when its image is detected.
+const activatePage = (pageObject) => {
+  if (activePage && activePage !== pageObject) {
+    stopActivePage();
+  }
+
+  activePage = pageObject;
+  pageObject.zoom = 1;
+
+  pageObject.model.scale.setScalar(pageObject.page.scale);
+
+  // Reset Model 5 to Action1.
+  pageObject.resetAnimation();
+
+  if (status) {
+    status.textContent = pageObject.page.targetIndex === 4
+      ? "🪽 TAP TO LET KONDIU FLY! - Drag to turn - Pinch to zoom"
+      : "Drag to turn - Pinch to zoom";
+  }
+
+  // Load and play narration when needed.
+  playPageAudio(pageObject);
+};
+
+// Load narration only when its page is scanned.
+const playPageAudio = async (pageObject) => {
+  try {
+    // Download the narration if it hasn't been loaded yet.
+    if (!pageObject.audioBuffer) {
+      if (!pageObject.audioPromise) {
+        pageObject.audioPromise = loadAudio(pageObject.page.audio)
+          .then((buffer) => {
+            pageObject.audioBuffer = buffer;
+            pageObject.audio.setBuffer(buffer);
+
+            return buffer;
+          })
+          .finally(() => {
+            pageObject.audioPromise = null;
+          });
+      }
+
+      await pageObject.audioPromise;
+    }
+
+    // Only play if this page is still active.
+    if (
+      activePage === pageObject &&
+      pageObject.listener.context.state === "running" &&
+      !pageObject.audio.isPlaying
+    ) {
+      pageObject.audio.play();
+    }
+
+  } catch (error) {
+    console.error(
+      `Narration failed to load for Page ${pageObject.page.targetIndex + 1}:`,
+      error
+    );
+
+    if (activePage === pageObject && status) {
+      status.textContent = "The narration could not be loaded.";
+    }
+  }
+};
+
+// Attach a downloaded GLB to its existing image anchor.
+const addModelToAnchor = (page, gltf, listener) => {
+  const anchor = anchors[page.targetIndex];
   const model = gltf.scene;
 
   anchor.group.add(model);
 
   // Initialise the model's animation system.
-  const { mixer, playNext, resetAnimation } = setupAnimations(gltf, model, page);
+  const { mixer, playNext, resetAnimation } =
+    setupAnimations(gltf, model, page);
 
-  // Create positional narration audio for this page.
+  // Create positional narration audio.
   const audio = new THREE.PositionalAudio(listener);
-  audio.setBuffer(audioBuffer);
+
   audio.setRefDistance(4000);
   audio.setLoop(false);
+
   anchor.group.add(audio);
 
   const pageObject = {
@@ -176,46 +294,26 @@ const addModelToAnchor = (mindarThree, page, gltf, audioBuffer, listener) => {
     model: model,
     mixer: mixer,
     audio: audio,
+    audioBuffer: null,
+    audioPromise: null,
+    listener: listener,
     playNext: playNext,
     resetAnimation: resetAnimation,
     zoom: 1
   };
 
   pageObjects.push(pageObject);
+pageObjectsByIndex.set(page.targetIndex, pageObject);
 
-  // TARGET FOUND: show the model and play narration.
-  anchor.onTargetFound = () => {
-    if (activePage && activePage !== pageObject) {
-      stopActivePage();
-    }
-
-    activePage = pageObject;
-    pageObject.zoom = 1;
-    model.scale.setScalar(page.scale);
-
-    // Reset Model 5 to Action1.
-    pageObject.resetAnimation();
-
-    if (status) {
-      status.textContent = page.targetIndex === 4
-         ? "🪽 TAP TO LET KONDIU FLY! - Drag to turn - Pinch to zoom"
-        : "Drag to turn - Pinch to zoom";
-    }
-
-    if (listener.context.state === "running" && !audio.isPlaying) {
-  audio.play();
+// Activate the page if it was scanned while loading.
+if (pendingTargetIndex === page.targetIndex) {
+  pendingTargetIndex = null;
+  activatePage(pageObject);
 }
-  };
 
-  // TARGET LOST: stop the narration.
-  anchor.onTargetLost = () => {
-    if (activePage === pageObject) {
-      stopActivePage();
-    }
-
-    if (status) status.textContent = "Point the camera at the image";
-  };
+console.log(`Page ${page.targetIndex + 1} model ready.`);
 };
+
 
 // 11. TOUCH / MOUSE CONTROLS -----------------------------------
 // One finger: rotate the model.
@@ -365,77 +463,130 @@ const startRenderingLoop = (renderer, scene, camera) => {
   });
 };
 
+
 // 13. START EVERYTHING -----------------------------------------
-const start = async () => {
-    const mindarThree = initializeMindAR();
-    const { renderer, scene, camera } = mindarThree;
-    const listener = new THREE.AudioListener();
-    camera.add(listener);
 
-    addLighting(scene);
+// Load remaining models one by one in the background.
+const loadRemainingModels = async (listener) => {
+  for (let i = 1; i < PAGES.length; i++) {
+    const page = PAGES[i];
 
-    // Load all 12 models and attach them to their image targets.
-    for (let i = 0; i < PAGES.length; i++) {
-        const page = PAGES[i];
+    try {
+      console.log(`Background loading Page ${page.targetIndex + 1}...`);
 
-        console.log(`Loading Page ${page.targetIndex + 1}...`);
+      const gltf = await loadModel(page);
 
-        if (loadingText) {
-            loadingText.textContent = "Loading your 3D models...";
-        }
+      addModelToAnchor(page, gltf, listener);
 
-        if (loadingCount) {
-            loadingCount.textContent =
-                `Loading model ${i + 1} of ${PAGES.length}`;
-        }
+      console.log(
+        `Background loading: ${i + 1}/${PAGES.length} models ready.`
+      );
 
-        const { gltf, audioBuffer } = await loadModel(page);
-        addModelToAnchor(mindarThree, page, gltf, audioBuffer, listener);
-
-        // Update loading progress.
-        const progress = ((i + 1) / PAGES.length) * 100;
-
-        if (loadingProgress) {
-            loadingProgress.style.width = `${progress}%`;
-        }
+    } catch (error) {
+      console.error(
+        `Failed to load Page ${page.targetIndex + 1}:`,
+        error
+      );
     }
+  }
 
-    setupGestures(renderer, camera);
-
-    // Resume audio after the user's first interaction.
-const resumeAudio = async () => {
-    await listener.context.resume();
-
-    if (activePage && activePage.audio && !activePage.audio.isPlaying) {
-        activePage.audio.play();
-    }
-
-    document.removeEventListener("pointerdown", resumeAudio);
+  console.log("All available AR models have finished loading.");
 };
 
-document.addEventListener("pointerdown", resumeAudio);
+const start = async () => {
+  const mindarThree = initializeMindAR();
+  const { renderer, scene, camera } = mindarThree;
 
-    // Start the camera after all models are loaded.
-    if (loadingText) {
-        loadingText.textContent = "Starting your camera...";
+  const listener = new THREE.AudioListener();
+  camera.add(listener);
+
+  addLighting(scene);
+
+  // Create all image anchors before starting the camera.
+  createAnchors(mindarThree);
+
+  // ----------------------------------------------------------
+  // FIRST: LOAD ONLY MODEL 1
+  // ----------------------------------------------------------
+
+  if (loadingText) {
+    loadingText.textContent = "Preparing your AR experience...";
+  }
+
+  if (loadingCount) {
+    loadingCount.textContent = "Loading first storybook page...";
+  }
+
+  console.log("Loading Page 1...");
+
+  const firstPage = PAGES[0];
+  const firstGltf = await loadModel(firstPage);
+
+  addModelToAnchor(firstPage, firstGltf, listener);
+
+  if (loadingProgress) {
+    loadingProgress.style.width = `${100 / PAGES.length}%`;
+  }
+
+  // ----------------------------------------------------------
+  // SECOND: SET UP INTERACTIONS
+  // ----------------------------------------------------------
+
+  setupGestures(renderer, camera);
+
+  // Resume audio after the user's first interaction.
+  const resumeAudio = async () => {
+    try {
+      await listener.context.resume();
+
+      if (activePage) {
+        await playPageAudio(activePage);
+      }
+
+      document.removeEventListener("pointerdown", resumeAudio);
+
+    } catch (error) {
+      console.error("Could not resume audio:", error);
     }
+  };
 
-    if (loadingCount) {
-        loadingCount.textContent = "Almost ready...";
-    }
+  document.addEventListener("pointerdown", resumeAudio);
 
-    if (status) status.textContent = "Starting camera...";
+  // ----------------------------------------------------------
+  // THIRD: START THE CAMERA
+  // ----------------------------------------------------------
 
-    await mindarThree.start();
+  if (loadingText) {
+    loadingText.textContent = "Starting your camera...";
+  }
 
-    // Hide loading screen when AR is ready.
-    if (loadingScreen) {
-        loadingScreen.classList.add("hidden");
-    }
+  if (loadingCount) {
+    loadingCount.textContent = "Almost ready...";
+  }
 
-    if (status) status.textContent = "Point the camera at the image";
+  if (status) {
+    status.textContent = "Starting camera...";
+  }
 
-    startRenderingLoop(renderer, scene, camera);
+  await mindarThree.start();
+
+  // Hide loading screen once Page 1 is ready.
+  if (loadingScreen) {
+    loadingScreen.classList.add("hidden");
+  }
+
+  if (status) {
+    status.textContent = "Point the camera at the image";
+  }
+
+  // Start rendering immediately.
+  startRenderingLoop(renderer, scene, camera);
+
+  // ----------------------------------------------------------
+  // FOURTH: LOAD THE REMAINING MODELS IN THE BACKGROUND
+  // ----------------------------------------------------------
+
+  loadRemainingModels(listener);
 };
 
 // 14. START WHEN PAGE IS READY -------------------------------
