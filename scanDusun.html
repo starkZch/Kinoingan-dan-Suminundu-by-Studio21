@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="dtl">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan AR - Kadazan-Dusun</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- MindAR image tracking + its bundled three.js (creates window.MINDAR) -->
+    <script src="libs/mindar/mindar-image-three.prod.js"></script>
+
+    <!-- Our own code. type="module" lets us use "import". -->
+    <script>
+    window.AR_LANGUAGE = "dusun";
+    </script>
+    <script type="module" src="./main.js"></script>
+
+    <style>
+      html, body {
+        position: relative;
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;   /* no scrollbars over the camera view */
+        touch-action: none; /* stop the browser scrolling/zooming the page */
+      }
+
+      #ar-container {
+        position: relative;
+        width: 100%;
+        height: 100%;       /* camera view fills the whole screen */
+        overflow: hidden;
+      }
+
+      #status {
+        position: fixed;
+        top: 35px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: calc(100% - 32px);
+        padding: 15px 26px;
+        border-radius: 40px;
+        background: rgba(23, 43, 36, 0.82);
+        border: 1px solid rgba(196, 164, 106, 0.65);
+        color: #f4ead8;
+        font-family: "DM Sans", sans-serif;
+        font-size: clamp(13px, 1.4vw, 16px);
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        text-align: center;
+        line-height: 1.6;
+        white-space: normal;
+        overflow-wrap: break-word;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      #loading-screen {
+        position: absolute;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at center, #304b3a 0%, #263e2d 45%, #172b24 100%);
+        transition: opacity 0.8s ease, visibility 0.8s ease;
+      }
+
+      #loading-screen.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .loading-content {
+        width: 85%;
+        max-width: 360px;
+        text-align: center;
+        color: #f4ead8;
+      }
+
+      .loading-emblem {
+        position: relative;
+        width: 75px;
+        height: 75px;
+        margin: 0 auto 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .loading-ring {
+        position: absolute;
+        inset: 0;
+        border: 2px solid rgba(196, 164, 106, 0.2);
+        border-top-color: #c4a46a;
+        border-right-color: #c4a46a;
+        border-radius: 50%;
+        animation: loadingSpin 1.5s linear infinite;
+      }
+
+      .loading-emblem span {
+        font-size: 30px;
+        color: #c4a46a;
+        animation: loadingPulse 2s ease-in-out infinite;
+      }
+
+      .loading-eyebrow {
+        font-family: "DM Sans", sans-serif;
+        font-size: 10px;
+        letter-spacing: 4px;
+        color: #c4a46a;
+        margin-bottom: 14px;
+      }
+
+      .loading-content h2 {
+        font-family: "Cormorant Garamond", serif;
+        font-size: clamp(30px, 8vw, 40px);
+        font-weight: 500;
+        color: #f4ead8;
+        margin-bottom: 10px;
+      }
+
+      #loading-text {
+        font-family: "DM Sans", sans-serif;
+        font-size: 12px;
+        letter-spacing: 0.5px;
+        color: rgba(244, 234, 216, 0.7);
+        margin-bottom: 25px;
+      }
+
+      .loading-bar {
+        width: 100%;
+        height: 3px;
+        background: rgba(244, 234, 216, 0.15);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 12px;
+      }
+
+      #loading-progress {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #765b43, #c4a46a, #e9dfc9);
+        border-radius: 10px;
+        transition: width 0.4s ease;
+      }
+
+      #loading-count {
+        font-family: "DM Sans", sans-serif;
+        font-size: 10px;
+        letter-spacing: 2px;
+        color: #c4a46a;
+      }
+
+      .loading-footer {
+        font-family: "DM Sans", sans-serif;
+        font-size: 8px;
+        letter-spacing: 3px;
+        color: rgba(244, 234, 216, 0.4);
+        margin-top: 55px;
+      }
+
+      @keyframes loadingSpin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes loadingPulse {
+        0%, 100% {
+          opacity: 0.6;
+          transform: scale(0.9);
+        }
+
+        50% {
+          opacity: 1;
+          transform: scale(1.1);
+        }
+      }
+
+      /* SPATIAL AUDIO NOTIFICATION */
+      #spatial-hint {
+        position: fixed;
+        bottom: 100px;
+        left: 50%;
+        transform: translate(-50%, 15px);
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: max-content;
+        max-width: calc(100% - 32px);
+        box-sizing: border-box;
+        padding: 14px 22px;
+        border-radius: 22px;
+        background: rgba(23, 43, 36, 0.9);
+        border: 1px solid rgba(196, 164, 106, 0.65);
+        color: #f4ead8;
+        font-family: "DM Sans", sans-serif;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.4s ease, transform 0.4s ease, visibility 0.4s;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      #spatial-hint.visible {
+        opacity: 1;
+        visibility: visible;
+        transform: translate(-50%, 0);
+      }
+
+      .spatial-icon {
+        color: #c4a46a;
+        font-size: 25px;
+      }
+
+      #spatial-hint div {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      #spatial-hint strong {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      #spatial-hint small {
+        font-size: 11px;
+        color: rgba(244, 234, 216, 0.75);
+        line-height: 1.5;
+      }
+
+      /* REPLAY NARRATION BUTTON */
+      #replay-audio {
+        position: fixed;
+        bottom: calc(24px + env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 30;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 12px 25px;
+        border-radius: 40px;
+        background: rgba(23, 43, 36, 0.9);
+        border: 1px solid rgba(196, 164, 106, 0.75);
+        color: #f4ead8;
+        font-family: "DM Sans", sans-serif;
+        cursor: pointer;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.35s ease, visibility 0.35s ease, background 0.3s ease, border-color 0.3s ease;
+      }
+
+      #replay-audio:not([hidden]) {
+        display: flex;
+        opacity: 1;
+        visibility: visible;
+      }
+
+      #replay-audio[hidden] {
+        display: none;
+      }
+
+      #replay-audio.idle {
+        opacity: 0.4;
+      }
+
+      #replay-audio span {
+        color: #c4a46a;
+        font-size: 19px;
+      }
+
+      #replay-audio div {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+      }
+
+      #replay-audio strong {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+      }
+
+      #replay-audio small {
+        font-size: 10px;
+        font-weight: 400;
+        color: rgba(244, 234, 216, 0.75);
+      }
+
+      #replay-audio:active {
+        background: rgba(196, 164, 106, 0.2);
+      }
+
+      @media (max-width: 600px) {
+        #spatial-hint {
+          bottom: 90px;
+          padding: 12px 18px;
+          gap: 10px;
+        }
+
+        #spatial-hint strong {
+          font-size: 12px;
+        }
+
+        #spatial-hint small {
+          font-size: 10px;
+        }
+
+        #replay-audio {
+          bottom: calc(20px + env(safe-area-inset-bottom));
+          padding: 11px 23px;
+        }
+
+        #replay-audio strong {
+          font-size: 12px;
+        }
+
+        #replay-audio small {
+          font-size: 9px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- MindAR puts the camera video and the 3D canvas inside this box -->
+    <div id="ar-container">
+
+      <!-- Loading screen appears while the 3D models are loading -->
+      <div id="loading-screen">
+        <div class="loading-content">
+          <div class="loading-emblem">
+            <div class="loading-ring"></div>
+            <span>✦</span>
+          </div>
+
+          <p class="loading-eyebrow">KINOINGAN & SUMINUNDU</p>
+
+          <h2>Preparing Your Storybook</h2>
+
+          <p id="loading-text">
+            Preparing your experience...
+          </p>
+
+          <div class="loading-bar">
+            <div id="loading-progress"></div>
+          </div>
+
+          <p id="loading-count">Loading model 0 of 12</p>
+
+          <p class="loading-footer">
+            A SABAH FOLKLORE TALE
+          </p>
+        </div>
+      </div>
+
+      <div id="status">Preparing AR...</div>
+
+      <div id="spatial-hint">
+        <span class="spatial-icon">♫</span>
+        <div>
+          <strong>Immersive Audio Enabled</strong>
+          <small>Move your device closer to hear the narration more clearly.</small>
+        </div>
+      </div>
+
+      <button id="replay-audio" type="button" hidden>
+        <span>↻</span>
+        <div>
+          <strong>Replay Narration</strong>
+          <small>Automatically repeats 3 times</small>
+        </div>
+      </button>
+
+    </div>
+  </body>
+</html>

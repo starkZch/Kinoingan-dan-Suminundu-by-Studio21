@@ -1,8 +1,10 @@
+
 import { loadGLTF, loadAudio } from "./libs/loader.js";
 
 const THREE = window.MINDAR.IMAGE.THREE; // use MindAR's own copy of three.js
 
 // 2. SETTINGS --------------------------------------------------
+const LANGUAGE = window.AR_LANGUAGE || "en";
 const TARGET_FILE = "./assets/targets/pages.mind";
 const MIN_ZOOM = 0.5;             // smallest: half the original size
 const MAX_ZOOM = 3;               // biggest: three times the original size
@@ -10,26 +12,90 @@ const TURN_SPEED = 0.01;          // radians turned per pixel dragged
 const MODEL_ROTATION_X = Math.PI / 2; // make characters rise from the page
 const FADE_TIME = 0.3;             // seconds to blend between animations
 const TAP_THRESHOLD = 8;           // maximum movement allowed for a tap
+const REPLAY_DELAY = 3000;         // milliseconds between narration plays
+
+// 2.1. LANGUAGE SETTINGS ---------------------------------------
+const TEXT = {
+  en: {
+    pointCamera: "Point the camera at the image",
+    drag: "Drag to turn • Pinch to zoom",
+    fly: "🪽 Tap to let Kondiu fly • Tap again to reset • Drag to rotate • Pinch to zoom",
+    loading: (page) => `Loading Page ${page}...`,
+    modelError: "The 3D model could not be loaded.",
+    audioError: "The narration could not be loaded.",
+    preparing: "Preparing your AR experience...",
+    preparingPages: "Preparing storybook pages...",
+    startingCamera: "Starting your camera...",
+    almostReady: "Almost ready...",
+    cameraStarting: "Starting camera...",
+    stopped: "AR experience stopped. You may close this page.",
+    failed: "AR could not start."
+  },
+  bm: {
+    pointCamera: "Halakan kamera ke arah imej",
+    drag: "Seret untuk memutar • Cubit untuk zum",
+    fly: "🪽 Ketik untuk membuat Kondiu terbang • Ketik lagi untuk kembali ke posisi asal • Seret untuk memutar • Cubit untuk zum",
+    loading: (page) => `Memuatkan Halaman ${page}...`,
+    modelError: "Model 3D tidak dapat dimuatkan.",
+    audioError: "Narasi tidak dapat dimuatkan.",
+    preparing: "Sedang menyediakan pengalaman AR anda...",
+    preparingPages: "Sedang menyediakan halaman buku cerita...",
+    startingCamera: "Sedang memulakan kamera anda...",
+    almostReady: "Hampir selesai...",
+    cameraStarting: "Sedang memulakan kamera...",
+    stopped: "Pengalaman AR telah dihentikan. Anda boleh menutup halaman ini.",
+    failed: "Pengalaman AR tidak dapat dimulakan."
+  },
+
+    dusun: {
+    pointCamera: "将摄像头对准图片",
+    drag: "拖动以旋转 • 双指捏合以缩放",
+    fly: "🪽 点击让 Kondiu 飞翔 • 再次点击以恢复原位 • 拖动以旋转 • 双指捏合以缩放",
+    loading: (page) => `正在加载第 ${page} 页...`,
+    modelError: "无法加载 3D 模型。",
+    audioError: "无法加载旁白。",
+    preparing: "正在准备您的 AR 体验...",
+    preparingPages: "正在准备故事书页面...",
+    startingCamera: "正在启动摄像头...",
+    almostReady: "即将完成...",
+    cameraStarting: "正在启动摄像头...",
+    stopped: "AR 体验已停止。您可以关闭此页面。",
+    failed: "无法启动 AR 体验。"
+  }
+
+};
+
+const getText = (key, ...args) => {
+  const languageText = TEXT[LANGUAGE] || TEXT.en;
+  const value = languageText[key] ?? TEXT.en[key];
+  return typeof value === "function" ? value(...args) : value;
+};
 
 // 3. PAGE CONFIGURATION ----------------------------------------
 // Each storybook page has its own image target, GLB model and narration.
 const PAGES = [
-  { targetIndex: 0, model: "./assets/models/1.glb", audio: "./assets/audio/sound/en/1.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 1, model: "./assets/models/2.glb", audio: "./assets/audio/sound/en/2.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 2, model: "./assets/models/3.glb", audio: "./assets/audio/sound/en/3.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 3, model: "./assets/models/4.glb", audio: "./assets/audio/sound/en/4.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 4, model: "./assets/models/5.glb", audio: "./assets/audio/sound/en/5.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 5, model: "./assets/models/6.glb", audio: "./assets/audio/sound/en/6.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 6, model: "./assets/models/7.glb", audio: "./assets/audio/sound/en/7.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 7, model: "./assets/models/8.glb", audio: "./assets/audio/sound/en/8.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 8, model: "./assets/models/9.glb", audio: "./assets/audio/sound/en/9.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 9, model: "./assets/models/10.glb", audio: "./assets/audio/sound/en/10.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 10, model: "./assets/models/11.glb", audio: "./assets/audio/sound/en/11.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 11, model: "./assets/models/12.glb", audio: "./assets/audio/sound/en/12.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } }
+  { targetIndex: 0, model: "./assets/models/1.glb", audio: `./assets/audio/sound/${LANGUAGE}/1.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 1, model: "./assets/models/2.glb", audio: `./assets/audio/sound/${LANGUAGE}/2.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 2, model: "./assets/models/3.glb", audio: `./assets/audio/sound/${LANGUAGE}/3.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 3, model: "./assets/models/4.glb", audio: `./assets/audio/sound/${LANGUAGE}/4.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 4, model: "./assets/models/5.glb", audio: `./assets/audio/sound/${LANGUAGE}/5.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 5, model: "./assets/models/6.glb", audio: `./assets/audio/sound/${LANGUAGE}/6.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 6, model: "./assets/models/7.glb", audio: `./assets/audio/sound/${LANGUAGE}/7.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 7, model: "./assets/models/8.glb", audio: `./assets/audio/sound/${LANGUAGE}/8.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 8, model: "./assets/models/9.glb", audio: `./assets/audio/sound/${LANGUAGE}/9.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 9, model: "./assets/models/10.glb", audio: `./assets/audio/sound/${LANGUAGE}/10.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 10, model: "./assets/models/11.glb", audio: `./assets/audio/sound/${LANGUAGE}/11.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 11, model: "./assets/models/12.glb", audio: `./assets/audio/sound/${LANGUAGE}/12.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } }
 ];
 
 // 4. GLOBAL VARIABLES -----------------------------------------
 const status = document.querySelector("#status");
+const spatialHint = document.querySelector("#spatial-hint");
+const replayButton = document.querySelector("#replay-audio");
+const REPLAY_BUTTON_DELAY = 4000;
+let replayButtonTimer = null;
+let spatialHintShown = false;
+let spatialHintTimer = null;
 let activePage = null;
 let loadingTargetIndex = null;
 let detectedTargetIndex = null;
@@ -43,6 +109,35 @@ const loadingText = document.querySelector("#loading-text");
 const loadingProgress = document.querySelector("#loading-progress");
 const loadingCount = document.querySelector("#loading-count");
 const exitButton = document.querySelector("#exit-ar");
+
+// Show the spatial audio notification only once.
+const showSpatialHint = () => {
+  if (spatialHintShown || !spatialHint) return;
+
+  spatialHintShown = true;
+  spatialHint.classList.add("visible");
+
+  spatialHintTimer = setTimeout(() => {
+    spatialHint.classList.remove("visible");
+    spatialHintTimer = null;
+  }, 10000);
+};
+
+// Show the replay button temporarily.
+const showReplayButton = () => {
+  if (!replayButton || !activePage) return;
+
+  replayButton.classList.remove("idle");
+
+  if (replayButtonTimer) {
+    clearTimeout(replayButtonTimer);
+  }
+
+  replayButtonTimer = setTimeout(() => {
+    replayButton.classList.add("idle");
+    replayButtonTimer = null;
+  }, REPLAY_BUTTON_DELAY);
+};
 
 // 5. CREATE THE AR ENGINE --------------------------------------
 const initializeMindAR = () => {
@@ -123,7 +218,7 @@ const setupAnimations = (gltf, model, page) => {
 
   // Reset Model 5 to Action1 when its image is detected again.
   const resetAnimation = () => {
-    if (page.targetIndex !== 4 || clips.length < 2) return;
+    if (page.targetIndex !== 4 || clips.length < 3) return;
 
     currentIndex = startIndex;
     mixer.stopAllAction();
@@ -173,14 +268,38 @@ const disposeModel = (model) => {
 // 10. STOP THE ACTIVE PAGE -------------------------------------
 // Stop narration, animations and remove the previous model.
 // The camera and MindAR tracking remain active.
+const stopNarration = (pageObject) => {
+  pageObject.playbackId++;
+
+  if (pageObject.replayTimer) {
+    clearTimeout(pageObject.replayTimer);
+    pageObject.replayTimer = null;
+  }
+
+  if (pageObject.audio && pageObject.audio.isPlaying) {
+    pageObject.audio.stop();
+  }
+
+  pageObject.playCount = 0;
+};
+
 const stopActivePage = () => {
   if (!activePage) return;
 
   const pageObject = activePage;
 
-  // Stop narration.
-  if (pageObject.audio && pageObject.audio.isPlaying) {
-    pageObject.audio.stop();
+  // Stop narration and cancel pending replays.
+  stopNarration(pageObject);
+
+  // Hide the replay button.
+  if (replayButton) {
+    replayButton.hidden = true;
+    replayButton.classList.remove("idle");
+  }
+
+  if (replayButtonTimer) {
+    clearTimeout(replayButtonTimer);
+    replayButtonTimer = null;
   }
 
   // Stop model animations.
@@ -266,7 +385,7 @@ const createAnchors = (mindarThree) => {
       }
 
       if (!isExiting && status) {
-        status.textContent = "Point the camera at the image";
+        status.textContent = getText("pointCamera");
       }
     };
   });
@@ -278,7 +397,7 @@ const loadPageModel = async (page) => {
   loadingTargetIndex = page.targetIndex;
 
   if (status) {
-    status.textContent = `Loading Page ${page.targetIndex + 1}...`;
+    status.textContent = getText("loading", page.targetIndex + 1);
   }
 
   console.log(`Loading Page ${page.targetIndex + 1}...`);
@@ -303,7 +422,7 @@ const loadPageModel = async (page) => {
     console.error(`Failed to load Page ${page.targetIndex + 1}:`, error);
 
     if (detectedTargetIndex === page.targetIndex && status) {
-      status.textContent = "The 3D model could not be loaded.";
+      status.textContent = getText("modelError");
     }
 
   } finally {
@@ -326,7 +445,7 @@ const addModelToAnchor = (page, gltf, listener) => {
 
   // Create positional narration audio.
   const audio = new THREE.PositionalAudio(listener);
-  audio.setRefDistance(4000);
+  audio.setRefDistance(2000);
   audio.setLoop(false);
   anchor.group.add(audio);
 
@@ -343,6 +462,9 @@ const addModelToAnchor = (page, gltf, listener) => {
     resetAnimation: resetAnimation,
     startAnimations: startAnimations,
     stopAnimations: stopAnimations,
+    playCount: 0,
+    replayTimer: null,
+    playbackId: 0,
     zoom: 1,
     disposed: false
   };
@@ -363,28 +485,47 @@ const activatePage = (pageObject) => {
   pageObject.zoom = 1;
   pageObject.model.scale.setScalar(pageObject.page.scale);
 
+  // Show the replay button temporarily.
+  if (replayButton) {
+    replayButton.hidden = false;
+    showReplayButton();
+  }
+
+  // Show the spatial audio notification.
+  showSpatialHint();
+
   // Start the model animations.
   pageObject.startAnimations();
 
   if (status) {
     status.textContent = pageObject.page.targetIndex === 4
-      ? "🪽 TAP TO LET KONDIU FLY! - Drag to turn - Pinch to zoom"
-      : "Drag to turn - Pinch to zoom";
+      ? getText("fly")
+      : getText("drag");
   }
 
   // Load and play narration when needed.
   playPageAudio(pageObject);
 };
 
-
-
-
 // 12. AUDIO SYSTEM ----------------------------------------------
 // Load narration only when its page is scanned.
-const playPageAudio = async (pageObject) => {
+const playPageAudio = async (pageObject, restart = false) => {
   try {
     // Do not load audio for an inactive model.
     if (activePage !== pageObject || pageObject.disposed) return;
+
+    // Restart the narration sequence when requested.
+    if (restart) {
+      stopNarration(pageObject);
+    } else if (
+      pageObject.playCount > 0 ||
+      pageObject.replayTimer ||
+      pageObject.audio.isPlaying
+    ) {
+      return;
+    }
+
+    const playbackId = pageObject.playbackId;
 
     // Download the narration if it hasn't been loaded yet.
     if (!pageObject.audioBuffer) {
@@ -404,59 +545,62 @@ const playPageAudio = async (pageObject) => {
 
     // Only play if this page is still active.
     if (
-      activePage === pageObject &&
-      !pageObject.disposed &&
-      pageObject.audio &&
-      pageObject.listener.context.state === "running" &&
-      !pageObject.audio.isPlaying
-    ) {
-      const audio = pageObject.audio;
-      const originalOnEnded = audio.onEnded.bind(audio);
-      let playCount = 0;
-      let replayTimer = null;
+      activePage !== pageObject ||
+      pageObject.disposed ||
+      playbackId !== pageObject.playbackId ||
+      !pageObject.audio ||
+      pageObject.listener.context.state !== "running" ||
+      pageObject.audio.isPlaying
+    ) return;
 
-      // Replay narration after a 10-second gap.
-      const playAgain = () => {
-        if (activePage !== pageObject || pageObject.disposed || playCount >= 2) return;
+    const audio = pageObject.audio;
 
-        playCount++;
-        audio.play();
+    // Play the narration three times.
+    const playAgain = () => {
+      if (
+        activePage !== pageObject ||
+        pageObject.disposed ||
+        playbackId !== pageObject.playbackId ||
+        pageObject.playCount >= 3
+      ) return;
 
-        const source = audio.source;
+      pageObject.playCount++;
+      audio.play();
 
-        source.addEventListener("ended", () => {
-          // Stop replaying if the page is no longer active.
-          if (activePage !== pageObject || pageObject.disposed) return;
+      const source = audio.source;
 
-          // Wait 10 seconds before the next playback.
-          if (playCount < 3) {
-            replayTimer = setTimeout(() => {
-              if (activePage === pageObject && !pageObject.disposed && !audio.isPlaying) {
-                playAgain();
-              }
-            }, 3000);
-          } else {
-            console.log(`Page ${pageObject.page.targetIndex + 1} narration completed 3 plays.`);
-          }
-        }, { once: true });
-      };
+      // Listen for the audio ending without replacing Three.js cleanup.
+      source.addEventListener("ended", () => {
+        if (
+          activePage !== pageObject ||
+          pageObject.disposed ||
+          playbackId !== pageObject.playbackId
+        ) return;
 
-      // Preserve Three.js audio cleanup.
-      audio.onEnded = () => {
-        originalOnEnded();
-      };
+        // Wait before playing the next repetition.
+        if (pageObject.playCount < 3) {
+          pageObject.replayTimer = setTimeout(() => {
+            pageObject.replayTimer = null;
+            playAgain();
+          }, REPLAY_DELAY);
+        } else {
+          console.log(`Page ${pageObject.page.targetIndex + 1} narration completed 3 plays.`);
+        }
+      }, { once: true });
+    };
 
-      // Start the first playback.
-      audio.setBuffer(pageObject.audioBuffer);
-      audio.setLoop(false);
-      playAgain();
-    }
+    // Prepare the narration.
+    audio.setBuffer(pageObject.audioBuffer);
+    audio.setLoop(false);
+
+    // Start the first playback.
+    playAgain();
 
   } catch (error) {
     console.error(`Narration failed to load for Page ${pageObject.page.targetIndex + 1}:`, error);
 
     if (activePage === pageObject && status) {
-      status.textContent = "The narration could not be loaded.";
+      status.textContent = getText("audioError");
     }
   }
 };
@@ -514,6 +658,12 @@ const setupGestures = (renderer, camera) => {
 
   // POINTER DOWN: detect fingers or mouse.
   container.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#replay-audio")) return;
+
+    if (activePage) {
+      showReplayButton();
+    }
+
     pointers.set(e.pointerId, {
       x: e.clientX,
       y: e.clientY,
@@ -588,6 +738,8 @@ const setupGestures = (renderer, camera) => {
   // MOUSE WHEEL: zoom on a laptop or desktop.
   container.addEventListener("wheel", (e) => {
     if (!activePage) return;
+
+    showReplayButton();
     setZoom(activePage, activePage.zoom * (e.deltaY < 0 ? 1.1 : 0.9));
   }, { passive: true });
 };
@@ -625,6 +777,16 @@ const exitAR = async () => {
   // Stop the active model, narration and animations.
   stopActivePage();
 
+  // Hide the spatial audio notification.
+  if (spatialHintTimer) {
+    clearTimeout(spatialHintTimer);
+    spatialHintTimer = null;
+  }
+
+  if (spatialHint) {
+    spatialHint.classList.remove("visible");
+  }
+
   // Cancel any pending model loading requests.
   loadRequestId++;
   loadingTargetIndex = null;
@@ -653,7 +815,7 @@ const exitAR = async () => {
   if (window.history.length > 1) {
     window.history.back();
   } else if (status) {
-    status.textContent = "AR experience stopped. You may close this page.";
+    status.textContent = getText("stopped");
   }
 };
 
@@ -676,11 +838,11 @@ const start = async () => {
   // FIRST: PREPARE THE AR EXPERIENCE
   // ----------------------------------------------------------
   if (loadingText) {
-    loadingText.textContent = "Preparing your AR experience...";
+    loadingText.textContent = getText("preparing");
   }
 
   if (loadingCount) {
-    loadingCount.textContent = "Preparing storybook pages...";
+    loadingCount.textContent = getText("preparingPages");
   }
 
   if (loadingProgress) {
@@ -693,11 +855,11 @@ const start = async () => {
   setupGestures(renderer, camera);
 
   // Resume audio after the user's first interaction.
-  const resumeAudio = async () => {
+  const resumeAudio = async (event) => {
     try {
       await listener.context.resume();
 
-      if (activePage) {
+      if (activePage && !event.target.closest("#replay-audio")) {
         await playPageAudio(activePage);
       }
 
@@ -715,15 +877,31 @@ const start = async () => {
     exitButton.addEventListener("click", exitAR);
   }
 
+  // Set up the narration replay button.
+  if (replayButton) {
+    replayButton.addEventListener("click", async () => {
+      if (!activePage) return;
+
+      showReplayButton();
+
+      try {
+        await listener.context.resume();
+        await playPageAudio(activePage, true);
+      } catch (error) {
+        console.error("Could not replay narration:", error);
+      }
+    });
+  }
+
   // ----------------------------------------------------------
   // THIRD: START THE CAMERA
   // ----------------------------------------------------------
   if (loadingText) {
-    loadingText.textContent = "Starting your camera...";
+    loadingText.textContent = getText("startingCamera");
   }
 
   if (loadingCount) {
-    loadingCount.textContent = "Almost ready...";
+    loadingCount.textContent = getText("almostReady");
   }
 
   if (loadingProgress) {
@@ -731,7 +909,7 @@ const start = async () => {
   }
 
   if (status) {
-    status.textContent = "Starting camera...";
+    status.textContent = getText("cameraStarting");
   }
 
   await mindarThree.start();
@@ -746,7 +924,7 @@ const start = async () => {
   }
 
   if (status) {
-    status.textContent = "Point the camera at the image";
+    status.textContent = getText("pointCamera");
   }
 
   // ----------------------------------------------------------
@@ -763,8 +941,8 @@ document.addEventListener("DOMContentLoaded", () => {
   start().catch((error) => {
     console.error("AR failed to start:", error);
 
-    if (status) status.textContent = "AR could not start.";
+    if (status) status.textContent = getText("failed");
 
-    alert("AR could not start. Check camera permission and make sure the page uses HTTPS or localhost.");
+    alert(getText("failed") + " Check camera permission and make sure the page uses HTTPS or localhost.");
   });
 });

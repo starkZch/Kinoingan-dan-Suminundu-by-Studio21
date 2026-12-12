@@ -1,15 +1,12 @@
 
-/* =====================================
-   DIGITAL STORYBOOK READER
-===================================== */
+/* DIGITAL STORYBOOK READER */
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    /* =====================================
-       READER SETTINGS
-    ===================================== */
+    /* READER SETTINGS */
 
     const totalPages = 18;
+    const imageCache = new Map();
 
     let currentPage = 1;
     let currentLanguage = "en";
@@ -37,9 +34,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const zoomPageNumber = document.getElementById("zoom-page-number");
 
 
-    /* =====================================
-       LANGUAGE LABELS
-    ===================================== */
+    /*  LANGUAGE LABELS */
 
     const narrationLanguageNames = {
         en: "English",
@@ -64,9 +59,36 @@ document.addEventListener("DOMContentLoaded", function () {
     };
 
 
-    /* =====================================
-       UPDATE AUDIO LABEL
-    ===================================== */
+    /* IMAGE PRELOADING */
+
+    function preloadPage(pageNumber) {
+
+        if (pageNumber < 1 || pageNumber > totalPages) return;
+
+        const imagePath = `assets/storybook/${pageNumber}.webp`;
+
+        if (imageCache.has(pageNumber)) return;
+
+        const image = new Image();
+
+        image.src = imagePath;
+
+        imageCache.set(pageNumber, image);
+
+    }
+
+
+    /* PRELOAD NEARBY PAGES */
+
+    function preloadNearbyPages() {
+
+        preloadPage(currentPage + 1);
+        preloadPage(currentPage - 1);
+
+    }
+
+
+    /* UPDATE AUDIO LABEL */
 
     function updateAudioLabel() {
 
@@ -87,9 +109,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    /* =====================================
-       UPDATE ZOOM PAGE NUMBER
-    ===================================== */
+    /* UPDATE ZOOM PAGE NUMBER */
 
     function updateZoomPageNumber() {
 
@@ -101,13 +121,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    /* =====================================
-       UPDATE PAGE
-    ===================================== */
+    /* UPDATE PAGE */
 
     function updatePage() {
 
-        pageImage.src = `assets/storybook/${currentPage}.png`;
+        const imagePath = `assets/storybook/${currentPage}.webp`;
+
+        pageImage.src = imagePath;
 
         pageImage.alt =
             `${websiteLabels[websiteLanguage].pageAlt} ${currentPage}`;
@@ -121,13 +141,14 @@ document.addEventListener("DOMContentLoaded", function () {
         updatePageButtons();
         updateAudio();
         updateZoomPageNumber();
+
+        preloadNearbyPages();
     }
 
 
-    /* =====================================
+    /* 
        UPDATE AUDIO
-       Narration only on Pages 5–16
-    ===================================== */
+       Narration only on Pages 5–16 */
 
     function updateAudio() {
 
@@ -168,9 +189,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    /* =====================================
-       CREATE PAGE BUTTONS
-    ===================================== */
+    /* CREATE PAGE BUTTONS */
 
     function createPageButtons() {
 
@@ -204,9 +223,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    /* =====================================
-       HIGHLIGHT SELECTED PAGE
-    ===================================== */
+    /* HIGHLIGHT SELECTED PAGE */
 
     function updatePageButtons() {
 
@@ -235,9 +252,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    /* =====================================
-       PREVIOUS PAGE
-    ===================================== */
+    /* PREVIOUS PAGE */
 
     previousButton.addEventListener("click", function () {
 
@@ -249,9 +264,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-    /* =====================================
-       NEXT PAGE
-    ===================================== */
+    /* NEXT PAGE  */
 
     nextButton.addEventListener("click", function () {
 
@@ -263,9 +276,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-    /* =====================================
-       CHANGE NARRATION LANGUAGE
-    ===================================== */
+    /* CHANGE NARRATION LANGUAGE */
 
     languageSelect.addEventListener("change", function () {
 
@@ -275,9 +286,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-    /* =====================================
-       REPLAY NARRATION
-    ===================================== */
+    /* REPLAY NARRATION */
 
     replayButton.addEventListener("click", function () {
 
@@ -298,10 +307,9 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-    /* =====================================
+    /* 
        WEBSITE LANGUAGE CHANGE
-       EN / BM toggle from language.js
-    ===================================== */
+       EN / BM toggle from language.js */
 
     document.addEventListener("websiteLanguageChanged", function (event) {
 
@@ -316,9 +324,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-    /* =====================================
-       FULLSCREEN PAGE ZOOM
-    ===================================== */
+    /* FULLSCREEN PAGE ZOOM */
 
     /* OPEN ZOOM */
 
@@ -375,9 +381,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-    /* =====================================
-       INITIALISE READER
-    ===================================== */
+    /* INITIALISE READER */
 
     createPageButtons();
 
