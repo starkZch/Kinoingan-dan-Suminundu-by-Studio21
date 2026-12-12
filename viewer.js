@@ -1729,6 +1729,7 @@ function placeModelOnSurface() {
 }
 
 
+
 /* 39. WEBXR SURFACE DETECTION */
 
 function updateHitTest(frame) {
