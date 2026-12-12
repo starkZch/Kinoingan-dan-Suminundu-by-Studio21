@@ -176,7 +176,7 @@ const placementMessage =
     document.getElementById("placement-message");
 
 
-/* 6. CHECK REQUIRED ELEMENTS*/
+/* 6. CHECK REQUIRED ELEMENTS */
 
 const requiredElements = [
 
@@ -415,7 +415,7 @@ const reticleMaterial = new THREE.MeshBasicMaterial({
 
     transparent: true,
 
-    opacity: 1
+    opacity: 0
 
 });
 
@@ -431,6 +431,55 @@ reticle.renderOrder = 999;
 reticle.visible = false;
 
 scene.add(reticle);
+
+
+/* 13.1. RETICLE FADE */
+
+// Reticle fade settings.
+
+let targetReticleOpacity = 0;
+
+// Repositioning distance thresholds (metres).
+
+const RETICLE_SHOW_DISTANCE = 0.35;
+
+const RETICLE_HIDE_DISTANCE = 0.22;
+
+let isReticleRepositioning = false;
+
+// Reusable position vector.
+
+const detectedSurfacePosition =
+    new THREE.Vector3();
+
+
+function showReticle() {
+
+    reticle.visible = true;
+
+    targetReticleOpacity = 0.75;
+
+}
+
+
+function hideReticle() {
+
+    targetReticleOpacity = 0;
+
+}
+
+
+function resetReticle() {
+
+    targetReticleOpacity = 0;
+
+    reticleMaterial.opacity = 0;
+
+    reticle.visible = false;
+
+    isReticleRepositioning = false;
+
+}
 
 
 /* 14. GLTF LOADER */
@@ -823,9 +872,11 @@ async function loadModel(modelNumberValue) {
 
         hasPlacedModel = false;
 
+        hasDetectedSurface = false;
+
         placementGroup.visible = false;
 
-        reticle.visible = false;
+        resetReticle();
 
     }
 
@@ -1279,7 +1330,7 @@ modelButtons.forEach(button => {
 });
 
 
-/* 32. PREVIOUS / NEXT MODEL*/
+/* 32. PREVIOUS / NEXT MODEL */
 
 function changeModel(direction) {
 
@@ -1552,12 +1603,12 @@ function stopFallbackCamera() {
 function prepareModelForAR() {
 
     hasPlacedModel = false;
-    
+
     hasDetectedSurface = false;
-    
+
     placementGroup.visible = false;
-    
-    reticle.visible = false;
+
+    resetReticle();
 
 
     if (!currentModelObject) {
@@ -1603,11 +1654,13 @@ function prepareModelForAR() {
 
 function restoreModelFromAR() {
 
-    reticle.visible = false;
+    resetReticle();
 
     placementGroup.visible = false;
 
     hasPlacedModel = false;
+
+    hasDetectedSurface = false;
 
 
     if (!currentModelObject) return;
@@ -1687,6 +1740,22 @@ function placeModelOnSurface() {
     }
 
 
+    // Prevent repositioning while the reticle is hidden.
+
+    if (hasPlacedModel && !isReticleRepositioning) {
+
+        if (placementMessage) {
+
+            placementMessage.textContent =
+                "Move your phone to another position to reposition the model.";
+
+        }
+
+        return;
+
+    }
+
+
     // Get detected surface position.
 
     placementGroup.position.setFromMatrixPosition(
@@ -1711,7 +1780,9 @@ function placeModelOnSurface() {
 
     hasPlacedModel = true;
 
-    reticle.visible = false;
+    isReticleRepositioning = false;
+
+    hideReticle();
 
 
     console.log("3D MODEL PLACED SUCCESSFULLY.");
@@ -1722,12 +1793,11 @@ function placeModelOnSurface() {
         placementMessage.hidden = false;
 
         placementMessage.textContent =
-            "Model placed! Tap another surface to reposition.";
+            "Model placed! Move your phone to another position to reposition.";
 
     }
 
 }
-
 
 
 /* 39. WEBXR SURFACE DETECTION */
@@ -1736,9 +1806,9 @@ function updateHitTest(frame) {
 
     if (!isARActive || !frame || !hitTestSource) {
 
-        reticle.visible = false;
-
         hasDetectedSurface = false;
+
+        hideReticle();
 
         return;
 
@@ -1753,9 +1823,9 @@ function updateHitTest(frame) {
 
     if (!referenceSpace) {
 
-        reticle.visible = false;
-
         hasDetectedSurface = false;
+
+        hideReticle();
 
         return;
 
@@ -1770,12 +1840,12 @@ function updateHitTest(frame) {
 
     if (!hitResults || hitResults.length === 0) {
 
-        reticle.visible = false;
-
         hasDetectedSurface = false;
 
+        hideReticle();
 
-        if (placementMessage) {
+
+        if (placementMessage && !hasPlacedModel) {
 
             placementMessage.textContent =
                 "Scanning... Move your phone slowly across a flat surface.";
@@ -1796,9 +1866,9 @@ function updateHitTest(frame) {
 
     if (!pose) {
 
-        reticle.visible = false;
-
         hasDetectedSurface = false;
+
+        hideReticle();
 
         return;
 
@@ -1817,24 +1887,94 @@ function updateHitTest(frame) {
     hasDetectedSurface = true;
 
 
-    // Show the ring whenever a surface is detected.
+    // Check whether the detected position is far enough
+    // from the model's current position.
 
-    reticle.visible = true;
+    detectedSurfacePosition.setFromMatrixPosition(
+        reticle.matrix
+    );
+
+
+    if (!hasPlacedModel) {
+
+        // Show the ring before the first placement.
+
+        showReticle();
+
+    } else {
+
+        const distance =
+            detectedSurfacePosition.distanceTo(
+                placementGroup.position
+            );
+
+
+        // Show the ring when moving to a new position.
+
+        if (
+            !isReticleRepositioning &&
+            distance > RETICLE_SHOW_DISTANCE
+        ) {
+
+            isReticleRepositioning = true;
+
+        }
+
+
+        // Hide the ring when returning close to
+        // the model's current position.
+
+        if (
+            isReticleRepositioning &&
+            distance < RETICLE_HIDE_DISTANCE
+        ) {
+
+            isReticleRepositioning = false;
+
+        }
+
+
+        if (isReticleRepositioning) {
+
+            showReticle();
+
+        } else {
+
+            hideReticle();
+
+        }
+
+    }
+
 
     reticle.updateMatrixWorld(true);
 
 
+    // Update placement instructions.
+
     if (placementMessage) {
 
-        placementMessage.textContent = hasPlacedModel
+        if (!hasPlacedModel) {
 
-            ? "Surface detected! Tap to reposition your model."
+            placementMessage.textContent =
+                "Surface detected! Tap your screen to place the model.";
 
-            : "Surface detected! Tap your screen to place the model.";
+        } else if (isReticleRepositioning) {
+
+            placementMessage.textContent =
+                "New position detected! Tap to reposition your model.";
+
+        } else {
+
+            placementMessage.textContent =
+                "Model placed. Move your phone to another position to reposition.";
+
+        }
 
     }
 
 }
+
 
 /* 40. START REAL WEBXR AR */
 
@@ -1964,6 +2104,8 @@ async function startARSession() {
 
         hasPlacedModel = false;
 
+        hasDetectedSurface = false;
+
 
         // Prepare model.
 
@@ -1977,7 +2119,7 @@ async function startARSession() {
 
         // Reset reticle.
 
-        reticle.visible = false;
+        resetReticle();
 
 
         // Listen for screen taps.
@@ -2074,7 +2216,9 @@ async function startARSession() {
 
         hasPlacedModel = false;
 
-        reticle.visible = false;
+        hasDetectedSurface = false;
+
+        resetReticle();
 
         placementGroup.visible = false;
 
@@ -2139,7 +2283,9 @@ function onARSessionEnd() {
 
     hasPlacedModel = false;
 
-    reticle.visible = false;
+    hasDetectedSurface = false;
+
+    resetReticle();
 
     placementGroup.visible = false;
 
@@ -2215,6 +2361,8 @@ async function startExperience() {
         isARActive = false;
 
         controls.enabled = true;
+
+        resetReticle();
 
         restoreModelFromAR();
 
@@ -2378,6 +2526,30 @@ function animate(time, frame) {
     if (isARActive && frame) {
 
         updateHitTest(frame);
+
+    }
+
+
+    // Smoothly fade the AR reticle.
+
+    reticleMaterial.opacity += (
+
+        targetReticleOpacity -
+        reticleMaterial.opacity
+
+    ) * Math.min(delta * 5, 1);
+
+
+    // Hide the reticle after fading out.
+
+    if (
+        reticleMaterial.opacity <= 0.01 &&
+        targetReticleOpacity === 0
+    ) {
+
+        reticleMaterial.opacity = 0;
+
+        reticle.visible = false;
 
     }
 
