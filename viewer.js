@@ -1,21 +1,4 @@
-
-/* ============================================================
-   KINOINGAN & SUMINUNDU
-   3D MODEL VIEWER + REAL-WORLD AUGMENTED REALITY
-
-   Three.js + GLTFLoader + OrbitControls + WebXR Hit Testing
-
-   ANDROID:
-   Real-world AR with surface detection and model placement.
-
-   LAPTOP / UNSUPPORTED DEVICES:
-   Webcam overlay with normal 3D viewer controls.
-============================================================ */
-
-
-/* ============================================================
-   1. IMPORTS
-============================================================ */
+/* 1. IMPORTS */
 
 import * as THREE from "three";
 
@@ -29,9 +12,7 @@ import { DRACOLoader } from
     "three/addons/loaders/DRACOLoader.js";
 
 
-/* ============================================================
-   2. CONFIGURATION
-============================================================ */
+/* 2. CONFIGURATION */
 
 const TOTAL_MODELS = 12;
 
@@ -74,9 +55,7 @@ const CIRCLE_CIRCUMFERENCE =
     2 * Math.PI * CIRCLE_RADIUS;
 
 
-/* ============================================================
-   3. VIEWER STATE
-============================================================ */
+/* 3. VIEWER STATE */
 
 let currentModel = 1;
 
@@ -99,9 +78,7 @@ let audioRequestNumber = 0;
 let progressAnimationFrame = null;
 
 
-/* ============================================================
-   4. CAMERA AND AR STATE
-============================================================ */
+/* 4. CAMERA AND AR STATE */
 
 let cameraStream = null;
 
@@ -127,10 +104,10 @@ let isARActive = false;
 
 let hasPlacedModel = false;
 
+let hasDetectedSurface = false;
 
-/* ============================================================
-   5. HTML ELEMENTS
-============================================================ */
+
+/* 5. HTML ELEMENTS */
 
 const container =
     document.getElementById("model-container");
@@ -199,9 +176,7 @@ const placementMessage =
     document.getElementById("placement-message");
 
 
-/* ============================================================
-   6. CHECK REQUIRED ELEMENTS
-============================================================ */
+/* 6. CHECK REQUIRED ELEMENTS*/
 
 const requiredElements = [
 
@@ -233,9 +208,7 @@ if (requiredElements.some(element => !element)) {
 }
 
 
-/* ============================================================
-   7. MODEL BUTTON AVAILABILITY
-============================================================ */
+/* 7. MODEL BUTTON AVAILABILITY */
 
 modelButtons.forEach(button => {
 
@@ -247,9 +220,7 @@ modelButtons.forEach(button => {
 });
 
 
-/* ============================================================
-   8. THREE.JS SCENE
-============================================================ */
+/* 8. THREE.JS SCENE */
 
 const scene = new THREE.Scene();
 
@@ -323,9 +294,7 @@ renderer.domElement.style.touchAction = "none";
 container.appendChild(renderer.domElement);
 
 
-/* ============================================================
-   9. WEBCAM VIDEO LAYOUT
-============================================================ */
+/* 9. WEBCAM VIDEO LAYOUT */
 
 cameraFeed.style.position = "absolute";
 
@@ -348,9 +317,7 @@ cameraFeed.muted = true;
 cameraFeed.playsInline = true;
 
 
-/* ============================================================
-   10. ORBIT CONTROLS
-============================================================ */
+/* 10. ORBIT CONTROLS */
 
 const controls = new OrbitControls(
 
@@ -379,9 +346,7 @@ controls.target.set(0, 0, 0);
 controls.update();
 
 
-/* ============================================================
-   11. LIGHTING
-============================================================ */
+/* 11. LIGHTING */
 
 scene.add(
 
@@ -415,9 +380,7 @@ scene.add(
 );
 
 
-/* ============================================================
-   12. AR PLACEMENT GROUP
-============================================================ */
+/* 12. AR PLACEMENT GROUP */
 
 // The group receives the real-world surface position.
 
@@ -428,9 +391,7 @@ placementGroup.visible = false;
 scene.add(placementGroup);
 
 
-/* ============================================================
-   13. AR RETICLE
-============================================================ */
+/* 13. AR RETICLE */
 
 // Gold surface indicator.
 
@@ -472,9 +433,7 @@ reticle.visible = false;
 scene.add(reticle);
 
 
-/* ============================================================
-   14. GLTF LOADER
-============================================================ */
+/* 14. GLTF LOADER */
 
 // Draco decoder support for Draco-compressed GLB models.
 
@@ -493,9 +452,7 @@ const loader = new GLTFLoader();
 loader.setDRACOLoader(dracoLoader);
 
 
-/* ============================================================
-   15. MODEL SELECTION
-============================================================ */
+/* 15. MODEL SELECTION */
 
 function updateModelSelection() {
 
@@ -520,9 +477,7 @@ function updateModelSelection() {
 }
 
 
-/* ============================================================
-   16. RESET DESKTOP CAMERA
-============================================================ */
+/* 16. RESET DESKTOP CAMERA */
 
 function resetCamera() {
 
@@ -535,9 +490,7 @@ function resetCamera() {
 }
 
 
-/* ============================================================
-   17. DISPOSE MODEL RESOURCES
-============================================================ */
+/* 17. DISPOSE MODEL RESOURCES */
 
 function disposeModelScene(model) {
 
@@ -581,9 +534,7 @@ function disposeModelScene(model) {
 }
 
 
-/* ============================================================
-   18. REMOVE CURRENT MODEL
-============================================================ */
+/* 18. REMOVE CURRENT MODEL */
 
 function removeCurrentModel() {
 
@@ -614,9 +565,7 @@ function removeCurrentModel() {
 }
 
 
-/* ============================================================
-   19. CENTER AND SCALE MODEL
-============================================================ */
+/* 19. CENTER AND SCALE MODEL */
 
 function positionModel(model) {
 
@@ -697,9 +646,7 @@ function positionModel(model) {
 }
 
 
-/* ============================================================
-   20. AUDIO PROGRESS RESET
-============================================================ */
+/* 20. AUDIO PROGRESS RESET */
 
 function resetAudioProgress() {
 
@@ -720,9 +667,7 @@ function resetAudioProgress() {
 }
 
 
-/* ============================================================
-   21. UPDATE PLAY BUTTON
-============================================================ */
+/* 21. UPDATE PLAY BUTTON */
 
 function updatePlayButton() {
 
@@ -744,9 +689,7 @@ function updatePlayButton() {
 }
 
 
-/* ============================================================
-   22. UPDATE NARRATION SOURCE
-============================================================ */
+/* 22. UPDATE NARRATION SOURCE */
 
 function updateNarration() {
 
@@ -785,9 +728,7 @@ function updateNarration() {
 }
 
 
-/* ============================================================
-   23. PLAY NARRATION
-============================================================ */
+/* 23. PLAY NARRATION */
 
 async function autoPlayNarration(
 
@@ -848,9 +789,7 @@ async function autoPlayNarration(
 }
 
 
-/* ============================================================
-   24. LOAD 3D MODEL
-============================================================ */
+/* 24. LOAD 3D MODEL */
 
 async function loadModel(modelNumberValue) {
 
@@ -1068,9 +1007,7 @@ async function loadModel(modelNumberValue) {
 }
 
 
-/* ============================================================
-   25. FORMAT AUDIO TIME
-============================================================ */
+/* 25. FORMAT AUDIO TIME */
 
 function formatTime(seconds) {
 
@@ -1093,9 +1030,7 @@ function formatTime(seconds) {
 }
 
 
-/* ============================================================
-   26. AUDIO PROGRESS
-============================================================ */
+/* 26. AUDIO PROGRESS */
 
 function updateAudioProgress() {
 
@@ -1176,9 +1111,7 @@ function stopProgressAnimation() {
 }
 
 
-/* ============================================================
-   27. AUDIO EVENT LISTENERS
-============================================================ */
+/* 27. AUDIO EVENT LISTENERS */
 
 narrationAudio.addEventListener(
     "loadedmetadata",
@@ -1254,9 +1187,7 @@ narrationAudio.addEventListener(
 );
 
 
-/* ============================================================
-   28. PLAY / PAUSE BUTTON
-============================================================ */
+/* 28. PLAY / PAUSE BUTTON */
 
 narrationToggle.addEventListener(
     "click",
@@ -1279,9 +1210,7 @@ narrationToggle.addEventListener(
 );
 
 
-/* ============================================================
-   29. LANGUAGE SELECTION
-============================================================ */
+/* 29. LANGUAGE SELECTION */
 
 languageSelect.addEventListener("change", () => {
 
@@ -1306,9 +1235,7 @@ languageSelect.addEventListener("change", () => {
 });
 
 
-/* ============================================================
-   30. MUTE / UNMUTE
-============================================================ */
+/* 30. MUTE / UNMUTE */
 
 soundToggle.addEventListener("click", () => {
 
@@ -1334,9 +1261,7 @@ soundToggle.addEventListener("click", () => {
 });
 
 
-/* ============================================================
-   31. MODEL BUTTONS
-============================================================ */
+/* 31. MODEL BUTTONS */
 
 modelButtons.forEach(button => {
 
@@ -1354,9 +1279,7 @@ modelButtons.forEach(button => {
 });
 
 
-/* ============================================================
-   32. PREVIOUS / NEXT MODEL
-============================================================ */
+/* 32. PREVIOUS / NEXT MODEL*/
 
 function changeModel(direction) {
 
@@ -1390,9 +1313,7 @@ nextButton.addEventListener("click", () => {
 });
 
 
-/* ============================================================
-   33. CAMERA VIDEO HELPERS
-============================================================ */
+/* 33. CAMERA VIDEO HELPERS */
 
 function stopCameraTracks() {
 
@@ -1449,9 +1370,7 @@ async function refreshVideoDevices() {
 }
 
 
-/* ============================================================
-   34. START WEBCAM FALLBACK
-============================================================ */
+/* 34. START WEBCAM FALLBACK */
 
 async function startFallbackCamera(deviceId = null) {
 
@@ -1595,9 +1514,7 @@ async function startFallbackCamera(deviceId = null) {
 }
 
 
-/* ============================================================
-   35. STOP WEBCAM
-============================================================ */
+/* 35. STOP WEBCAM */
 
 function stopFallbackCamera() {
 
@@ -1630,16 +1547,16 @@ function stopFallbackCamera() {
 }
 
 
-/* ============================================================
-   36. MOVE MODEL INTO AR
-============================================================ */
+/* 36. MOVE MODEL INTO AR */
 
 function prepareModelForAR() {
 
     hasPlacedModel = false;
-
+    
+    hasDetectedSurface = false;
+    
     placementGroup.visible = false;
-
+    
     reticle.visible = false;
 
 
@@ -1682,9 +1599,7 @@ function prepareModelForAR() {
 }
 
 
-/* ============================================================
-   37. RESTORE MODEL TO DESKTOP
-============================================================ */
+/* 37. RESTORE MODEL TO DESKTOP */
 
 function restoreModelFromAR() {
 
@@ -1733,16 +1648,14 @@ function restoreModelFromAR() {
 }
 
 
-/* ============================================================
-   38. PLACE MODEL ON DETECTED SURFACE
-============================================================ */
+/* 38. PLACE MODEL ON DETECTED SURFACE */
 
 function placeModelOnSurface() {
 
     if (!isARActive) return;
 
 
-    if (!hitTestSource || !reticle.visible) {
+    if (!hitTestSource || !hasDetectedSurface) {
 
         console.warn("No detected surface yet.");
 
@@ -1792,11 +1705,13 @@ function placeModelOnSurface() {
     );
 
 
-    // Show the model.
+    // Show the model and hide the reticle.
 
     placementGroup.visible = true;
 
     hasPlacedModel = true;
+
+    reticle.visible = false;
 
 
     console.log("3D MODEL PLACED SUCCESSFULLY.");
@@ -1814,15 +1729,15 @@ function placeModelOnSurface() {
 }
 
 
-/* ============================================================
-   39. WEBXR SURFACE DETECTION
-============================================================ */
+/* 39. WEBXR SURFACE DETECTION */
 
 function updateHitTest(frame) {
 
     if (!isARActive || !frame || !hitTestSource) {
 
         reticle.visible = false;
+
+        hasDetectedSurface = false;
 
         return;
 
@@ -1839,6 +1754,8 @@ function updateHitTest(frame) {
 
         reticle.visible = false;
 
+        hasDetectedSurface = false;
+
         return;
 
     }
@@ -1853,6 +1770,8 @@ function updateHitTest(frame) {
     if (!hitResults || hitResults.length === 0) {
 
         reticle.visible = false;
+
+        hasDetectedSurface = false;
 
 
         if (placementMessage && !hasPlacedModel) {
@@ -1878,6 +1797,8 @@ function updateHitTest(frame) {
 
         reticle.visible = false;
 
+        hasDetectedSurface = false;
+
         return;
 
     }
@@ -1890,9 +1811,14 @@ function updateHitTest(frame) {
     reticle.matrixWorldNeedsUpdate = true;
 
 
-    // Show the gold surface indicator.
+    // Remember that a surface has been detected.
 
-    reticle.visible = true;
+    hasDetectedSurface = true;
+
+
+    // Show the ring only before model placement.
+
+    reticle.visible = !hasPlacedModel;
 
     reticle.updateMatrixWorld(true);
 
@@ -1907,9 +1833,7 @@ function updateHitTest(frame) {
 }
 
 
-/* ============================================================
-   40. START REAL WEBXR AR
-============================================================ */
+/* 40. START REAL WEBXR AR */
 
 async function startARSession() {
 
@@ -2161,9 +2085,7 @@ async function startARSession() {
 }
 
 
-/* ============================================================
-   41. STOP WEBXR AR
-============================================================ */
+/* 41. STOP WEBXR AR */
 
 async function stopARSession() {
 
@@ -2186,9 +2108,7 @@ async function stopARSession() {
 }
 
 
-/* ============================================================
-   42. AR SESSION ENDED
-============================================================ */
+/* 42. AR SESSION ENDED */
 
 function onARSessionEnd() {
 
@@ -2259,9 +2179,7 @@ function onARSessionEnd() {
 }
 
 
-/* ============================================================
-   43. START AR OR WEBCAM FALLBACK
-============================================================ */
+/* 43. START AR OR WEBCAM FALLBACK */
 
 async function startExperience() {
 
@@ -2326,9 +2244,7 @@ async function startExperience() {
 }
 
 
-/* ============================================================
-   44. CAMERA / AR BUTTON
-============================================================ */
+/* 44. CAMERA / AR BUTTON */
 
 cameraToggle.addEventListener(
     "click",
@@ -2398,9 +2314,7 @@ cameraToggle.addEventListener(
 );
 
 
-/* ============================================================
-   45. RESPONSIVE VIEWER
-============================================================ */
+/* 45. RESPONSIVE VIEWER */
 
 function resizeViewer() {
 
@@ -2434,9 +2348,7 @@ window.addEventListener(
 );
 
 
-/* ============================================================
-   46. ANIMATION LOOP
-============================================================ */
+/* 46. ANIMATION LOOP */
 
 const clock = new THREE.Clock();
 
@@ -2484,9 +2396,7 @@ function animate(time, frame) {
 renderer.setAnimationLoop(animate);
 
 
-/* ============================================================
-   47. CLEANUP
-============================================================ */
+/* 47. CLEANUP */
 
 window.addEventListener(
     "beforeunload",
@@ -2549,9 +2459,7 @@ window.addEventListener(
 );
 
 
-/* ============================================================
-   48. INITIALIZE VIEWER
-============================================================ */
+/* 48. INITIALIZE VIEWER */
 
 languageSelect.value = currentLanguage;
 
