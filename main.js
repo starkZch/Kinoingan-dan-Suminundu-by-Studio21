@@ -3,7 +3,7 @@ import { loadGLTF, loadAudio } from "./libs/loader.js";
 const THREE = window.MINDAR.IMAGE.THREE; // use MindAR's own copy of three.js
 
 // 2. SETTINGS --------------------------------------------------
-const TARGET_FILE = "/assets/targets/pages.mind";
+const TARGET_FILE = "./assets/targets/pages.mind";
 const MIN_ZOOM = 0.5;             // smallest: half the original size
 const MAX_ZOOM = 3;               // biggest: three times the original size
 const TURN_SPEED = 0.01;          // radians turned per pixel dragged
@@ -14,18 +14,18 @@ const TAP_THRESHOLD = 8;           // maximum movement allowed for a tap
 // 3. PAGE CONFIGURATION ----------------------------------------
 // Each storybook page has its own image target, GLB model and narration.
 const PAGES = [
-  { targetIndex: 0, model: "/assets/models/1.glb", audio: "/assets/audio/sound/en/1.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 1, model: "/assets/models/2.glb", audio: "/assets/audio/sound/en/2.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 2, model: "/assets/models/3.glb", audio: "/assets/audio/sound/en/3.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 3, model: "/assets/models/4.glb", audio: "/assets/audio/sound/en/4.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 4, model: "/assets/models/5.glb", audio: "/assets/audio/sound/en/5.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 5, model: "/assets/models/6.glb", audio: "/assets/audio/sound/en/6.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 6, model: "/assets/models/7.glb", audio: "/assets/audio/sound/en/7.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 7, model: "/assets/models/8.glb", audio: "/assets/audio/sound/en/8.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 8, model: "/assets/models/9.glb", audio: "/assets/audio/sound/en/9.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 9, model: "/assets/models/10.glb", audio: "/assets/audio/sound/en/10.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 10, model: "/assets/models/11.glb", audio: "/assets/audio/sound/en/11.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 11, model: "/assets/models/12.glb", audio: "/assets/audio/sound/en/12.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } }
+  { targetIndex: 0, model: "./assets/models/1.glb", audio: "./assets/audio/sound/en/1.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 1, model: "./assets/models/2.glb", audio: "./assets/audio/sound/en/2.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 2, model: "./assets/models/3.glb", audio: "./assets/audio/sound/en/3.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 3, model: "./assets/models/4.glb", audio: "./assets/audio/sound/en/4.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 4, model: "./assets/models/5.glb", audio: "./assets/audio/sound/en/5.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 5, model: "./assets/models/6.glb", audio: "./assets/audio/sound/en/6.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 6, model: "./assets/models/7.glb", audio: "./assets/audio/sound/en/7.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 7, model: "./assets/models/8.glb", audio: "./assets/audio/sound/en/8.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 8, model: "./assets/models/9.glb", audio: "./assets/audio/sound/en/9.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 9, model: "./assets/models/10.glb", audio: "./assets/audio/sound/en/10.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 10, model: "./assets/models/11.glb", audio: "./assets/audio/sound/en/11.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 11, model: "./assets/models/12.glb", audio: "./assets/audio/sound/en/12.mp3", scale: 1.0, position: { x: 0, y: 0, z: 0.02 } }
 ];
 
 // 4. GLOBAL VARIABLES -----------------------------------------
