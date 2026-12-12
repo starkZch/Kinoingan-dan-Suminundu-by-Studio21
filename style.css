@@ -538,9 +538,7 @@ p {
 }
 
 
-/* =========================================================
-   11. MAIN CONTAINER
-========================================================= */
+/* 11. MAIN CONTAINER */
 
 .viewer-container {
     position: relative;
@@ -559,9 +557,7 @@ p {
 }
 
 
-/* =========================================================
-   12. VIEWER DISPLAY
-========================================================= */
+/* 12. VIEWER DISPLAY */
 
 .viewer-display {
     position: fixed;
@@ -587,7 +583,6 @@ p {
     pointer-events: auto;
 }
 
-
 /* MODEL CONTAINER */
 
 #model-container {
@@ -603,9 +598,7 @@ p {
 }
 
 
-/* =========================================================
-   13. CAMERA BACKGROUND
-========================================================= */
+/* 13. CAMERA BACKGROUND */
 
 #camera-feed {
     position: absolute;
@@ -714,9 +707,7 @@ p {
 }
 
 
-/* =========================================================
-   14. THREE.JS CANVAS
-========================================================= */
+/* 14. THREE.JS CANVAS */
 
 #model-container canvas {
     position: absolute;
@@ -780,9 +771,7 @@ p {
 }
 
 
-/* =========================================================
-   15. LOADING MESSAGE
-========================================================= */
+/* 15. LOADING MESSAGE */
 
 #loading-message {
     position: absolute;
@@ -819,13 +808,11 @@ p {
 }
 
 
-/* =========================================================
-   16. VIEWER HEADER
-========================================================= */
+/* 16. VIEWER HEADER */
 
 .viewer-header {
     position: relative;
-    z-index: 10;
+    z-index: 20;
 
     display: grid;
     grid-template-columns: 50px auto 1fr;
@@ -840,6 +827,7 @@ p {
 
     pointer-events: none;
 }
+
 
 /* BACK BUTTON */
 
@@ -907,9 +895,7 @@ p {
 }
 
 
-/* =========================================================
-   17. LANGUAGE, SOUND & CAMERA CONTROLS
-========================================================= */
+/* 17. LANGUAGE, SOUND & CAMERA CONTROLS */
 
 .viewer-settings {
     display: flex;
@@ -936,6 +922,7 @@ p {
 
     cursor: pointer;
 }
+
 
 /* LANGUAGE */
 
@@ -997,9 +984,76 @@ p {
 }
 
 
-/* =========================================================
-   18. MODEL NAVIGATION
-========================================================= */
+/* AR CAMERA HINT */
+
+.camera-hint-wrapper {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.camera-hint {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    z-index: 30;
+
+    display: flex;
+    align-items: center;
+
+    width: max-content;
+    max-width: min(220px, calc(100vw - 24px));
+
+    padding: 10px 14px;
+    gap: 8px;
+
+    background: #493923;
+    border-radius: 10px;
+
+    color: #fff8e9;
+
+    font-family: "DM Sans", sans-serif;
+    font-size: 11px;
+    line-height: 1.5;
+
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+    animation: cameraHintFade 0.6s ease 5s forwards;
+}
+
+.camera-hint::before {
+    position: absolute;
+    top: -6px;
+    right: 14px;
+
+    width: 12px;
+    height: 12px;
+
+    background: #493923;
+
+    transform: rotate(45deg);
+
+    content: "";
+}
+
+.camera-hint[hidden] {
+    display: none;
+}
+
+/* FADE OUT CAMERA HINT */
+
+@keyframes cameraHintFade {
+
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+}
+
+
+/* 18. MODEL NAVIGATION */
 
 .model-navigation {
     position: relative;
@@ -1058,9 +1112,8 @@ p {
     cursor: not-allowed;
 }
 
-/* =========================================================
-   18A. CURRENT MODEL COUNTER
-========================================================= */
+
+/* 18A. CURRENT MODEL COUNTER */
 
 .model-counter {
     position: relative;
@@ -1094,9 +1147,8 @@ p {
     font-size: 16px;
 }
 
-/* =========================================================
-   19. BOTTOM MODEL CONTROLS
-========================================================= */
+
+/* 19. BOTTOM MODEL CONTROLS */
 
 .viewer-controls {
     position: fixed;
@@ -1159,9 +1211,7 @@ p {
 }
 
 
-/* =========================================================
-   20. NARRATION CONTROL
-========================================================= */
+/* 20. NARRATION CONTROL */
 
 .narration-control {
     display: flex;
@@ -1281,9 +1331,7 @@ p {
 }
 
 
-/* =========================================================
-   21. NARRATION STATUS
-========================================================= */
+/* 21. NARRATION STATUS */
 
 .narration-status {
     position: fixed;
@@ -1310,9 +1358,7 @@ p {
 }
 
 
-/* =========================================================
-   22. MOBILE RESPONSIVE
-========================================================= */
+/* 22. MOBILE RESPONSIVE */
 
 @media (max-width: 600px) {
 
@@ -1381,9 +1427,10 @@ p {
     }
 
     .model-counter {
-    margin-top: 12px;
-    font-size: 13px;
-}
+        margin-top: 12px;
+
+        font-size: 13px;
+    }
 
     .model-button {
         width: 40px;
@@ -1418,6 +1465,7 @@ p {
 
     .narration-status {
         bottom: 18px;
+
         font-size: 11px;
     }
 
@@ -1436,12 +1484,21 @@ p {
 
         font-size: 11px;
     }
+
+    .camera-hint {
+        top: calc(100% + 10px);
+
+        max-width: 190px;
+
+        padding: 9px 11px;
+        gap: 6px;
+
+        font-size: 10px;
+    }
 }
 
 
-/* =========================================================
-   23. SMALL SCREEN HEIGHT
-========================================================= */
+/* 23. SMALL SCREEN HEIGHT */
 
 @media (max-height: 500px) {
 

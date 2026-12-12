@@ -1,20 +1,16 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>3D Experience | Kinoingan & Suminundu</title>
 
     <!-- GOOGLE FONTS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap"
-          rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- MAIN CSS -->
     <link rel="stylesheet" href="style.css">
@@ -28,16 +24,15 @@
         }
     }
     </script>
-
 </head>
 
 <body class="viewer-page">
-
 
 <main class="viewer-container">
 
     <!-- HEADER -->
     <header class="viewer-header">
+
         <a href="index.html" class="viewer-back" aria-label="Back to homepage">&#8592;</a>
 
         <div class="viewer-heading">
@@ -48,7 +43,6 @@
         <div class="viewer-settings">
 
             <!-- LANGUAGE -->
-           
             <select id="language-select">
                 <option value="en">ENG</option>
                 <option value="bm">BM</option>
@@ -59,11 +53,19 @@
             <button id="sound-toggle" class="icon-button" type="button" aria-label="Mute narration" title="Mute narration">🔊</button>
 
             <!-- CAMERA ON / OFF -->
-            <button id="camera-toggle" class="icon-button" type="button" aria-label="Start camera" title="Start camera">📷</button>
+            <div class="camera-hint-wrapper">
+
+                <div id="camera-hint" class="camera-hint">
+                    <span>➡️</span>
+                    <span>Try AR Here!</span>
+                </div>
+
+                <button id="camera-toggle" class="icon-button" type="button" aria-label="Experience in AR" title="Experience in AR">📷</button>
+
+            </div>
 
         </div>
     </header>
-
 
     <!-- MODEL NAVIGATION -->
     <nav class="model-navigation" aria-label="Choose a 3D model">
@@ -72,18 +74,18 @@
         <button class="model-button" data-model="2" type="button">02</button>
         <button class="model-button" data-model="3" type="button">03</button>
         <button class="model-button" data-model="4" type="button">04</button>
-        <button class="model-button" data-model="5" type="button" disabled>05</button>
+        <button class="model-button" data-model="5" type="button">05</button>
         <button class="model-button" data-model="6" type="button">06</button>
-        <button class="model-button" data-model="7" type="button" disabled>07</button>
+        <button class="model-button" data-model="7" type="button">07</button>
         <button class="model-button" data-model="8" type="button">08</button>
         <button class="model-button" data-model="9" type="button">09</button>
-        <button class="model-button" data-model="10" type="button" disabled>10</button>
+        <button class="model-button" data-model="10" type="button">10</button>
         <button class="model-button" data-model="11" type="button">11</button>
         <button class="model-button" data-model="12" type="button">12</button>
 
     </nav>
 
-        <!-- CURRENT MODEL COUNTER -->
+    <!-- CURRENT MODEL COUNTER -->
     <div class="model-counter">
         <span id="current-model-number">01</span>
         <span class="counter-divider">/</span>
@@ -114,9 +116,7 @@
             </div>
 
         </div>
-
     </section>
-
 
     <!-- MODEL CONTROLS + NARRATION -->
     <section class="viewer-controls">
@@ -154,16 +154,13 @@
 
     </section>
 
-
     <!-- NARRATION STATUS -->
     <p id="narration-status" class="narration-status">Ready to play</p>
-
 
     <!-- AUDIO -->
     <audio id="narration-audio" preload="metadata"></audio>
 
 </main>
-
 
 <!-- VIEWER JAVASCRIPT -->
 <script type="module" src="viewer.js"></script>

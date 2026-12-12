@@ -1,3 +1,4 @@
+
 /* ============================================================
    KINOINGAN & SUMINUNDU
    3D MODEL VIEWER + REAL-WORLD AUGMENTED REALITY
@@ -34,7 +35,10 @@ import { DRACOLoader } from
 
 const TOTAL_MODELS = 12;
 
-const AVAILABLE_MODELS = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12];
+const AVAILABLE_MODELS = [
+    1, 2, 3, 4, 5, 6,
+    7, 8, 9, 10, 11, 12
+];
 
 const AVAILABLE_LANGUAGES = ["en", "bm", "dusun"];
 
@@ -51,11 +55,13 @@ const MODEL_OFFSETS = {
     2: { x: 0.15, y: -0.95, z: 0.00 },
     3: { x: 0.15, y: -0.95, z: 0.00 },
     4: { x: 0.15, y: -0.95, z: 0.00 },
+    5: { x: 0.15, y: -0.95, z: 0.00 },
 
     6: { x: -0.05, y: -0.98, z: 0.00 },
     7: { x: -0.05, y: -0.98, z: 0.00 },
     8: { x: -0.05, y: -0.98, z: 0.00 },
     9: { x: -0.05, y: -0.98, z: 0.00 },
+
     10: { x: 0.10, y: -0.98, z: 0.00 },
     11: { x: -0.12, y: -0.98, z: 0.00 },
     12: { x: -0.12, y: -0.98, z: 0.00 }
@@ -101,6 +107,8 @@ let cameraStream = null;
 
 let cameraIsOn = false;
 
+let isStartingExperience = false;
+
 let currentFacingMode = "environment";
 
 let videoDevices = [];
@@ -118,8 +126,6 @@ let localReferenceSpace = null;
 let isARActive = false;
 
 let hasPlacedModel = false;
-
-let lastHitTestLog = 0;
 
 
 /* ============================================================
@@ -174,6 +180,7 @@ const totalDurationDisplay =
 const playIcon =
     document.getElementById("play-icon");
 
+
 // Camera elements
 
 const cameraFeed =
@@ -181,6 +188,9 @@ const cameraFeed =
 
 const cameraToggle =
     document.getElementById("camera-toggle");
+
+const cameraHint =
+    document.getElementById("camera-hint");
 
 const cameraMessage =
     document.getElementById("camera-message");
@@ -290,9 +300,11 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type =
     THREE.PCFSoftShadowMap;
 
+
 // Enable WebXR
 
 renderer.xr.enabled = true;
+
 
 // Canvas layout
 
@@ -420,7 +432,7 @@ scene.add(placementGroup);
    13. AR RETICLE
 ============================================================ */
 
-// Larger gold surface indicator.
+// Gold surface indicator.
 
 const reticleGeometry = new THREE.RingGeometry(
     0.17,
@@ -465,6 +477,7 @@ scene.add(reticle);
 ============================================================ */
 
 // Draco decoder support for Draco-compressed GLB models.
+
 const dracoLoader = new DRACOLoader();
 
 dracoLoader.setDecoderPath(
@@ -486,19 +499,11 @@ loader.setDRACOLoader(dracoLoader);
 
 function updateModelSelection() {
 
-    if (currentModelNumber) {
+    currentModelNumber.textContent =
+        String(currentModel).padStart(2, "0");
 
-        currentModelNumber.textContent =
-            String(currentModel).padStart(2, "0");
-
-    }
-
-    if (totalModelNumber) {
-
-        totalModelNumber.textContent =
-            String(TOTAL_MODELS).padStart(2, "0");
-
-    }
+    totalModelNumber.textContent =
+        String(TOTAL_MODELS).padStart(2, "0");
 
     modelButtons.forEach(button => {
 
@@ -506,11 +511,8 @@ function updateModelSelection() {
             Number(button.dataset.model);
 
         button.classList.toggle(
-
             "active",
-
             buttonModel === currentModel
-
         );
 
     });
@@ -588,6 +590,10 @@ function removeCurrentModel() {
     if (currentMixer) {
 
         currentMixer.stopAllAction();
+
+        currentMixer.uncacheRoot(
+            currentMixer.getRoot()
+        );
 
         currentMixer = null;
 
@@ -749,6 +755,7 @@ function updateNarration() {
     const audioPath =
         `assets/audio/sound/${currentLanguage}/${currentModel}.mp3`;
 
+
     narrationAudio.pause();
 
     narrationAudio.removeAttribute("src");
@@ -759,16 +766,19 @@ function updateNarration() {
 
     narrationAudio.load();
 
+
     isNarrationPlaying = false;
 
     updatePlayButton();
 
     resetAudioProgress();
 
+
     narrationStatus.textContent =
         "Preparing narration...";
 
     console.log("Loading narration:", audioPath);
+
 
     return requestID;
 
@@ -791,9 +801,9 @@ async function autoPlayNarration(
 
         await narrationAudio.play();
 
-        if (audioID !== audioRequestNumber) {
+        // Ignore outdated playback requests.
 
-            narrationAudio.pause();
+        if (audioID !== audioRequestNumber) {
 
             return;
 
@@ -829,7 +839,11 @@ async function autoPlayNarration(
 
     }
 
-    updatePlayButton();
+    if (audioID === audioRequestNumber) {
+
+        updatePlayButton();
+
+    }
 
 }
 
@@ -937,8 +951,7 @@ async function loadModel(modelNumberValue) {
         currentModelObject = wrapper;
 
 
-        // IMPORTANT:
-        // Always attach the model to the correct group.
+        // Attach the model to the correct group.
 
         if (isARActive) {
 
@@ -947,8 +960,6 @@ async function loadModel(modelNumberValue) {
             );
 
             placementGroup.add(wrapper);
-
-            // Keep hidden until the user places it.
 
             placementGroup.visible = hasPlacedModel;
 
@@ -986,6 +997,18 @@ async function loadModel(modelNumberValue) {
 
                 const action =
                     currentMixer.clipAction(clip);
+
+                // Adjust Model 05 animation duration.
+
+                if (
+                    currentModel === 5 &&
+                    clip.duration > 0
+                ) {
+
+                    action.timeScale =
+                        clip.duration / 6.5;
+
+                }
 
                 action.reset();
 
@@ -1444,10 +1467,14 @@ async function startFallbackCamera(deviceId = null) {
 
     }
 
+
     stopCameraTracks();
+
+    cameraIsOn = false;
 
     cameraMessage.textContent =
         "Starting camera...";
+
 
     try {
 
@@ -1481,6 +1508,7 @@ async function startFallbackCamera(deviceId = null) {
         await cameraFeed.play();
 
         cameraIsOn = true;
+
 
         const track =
             cameraStream.getVideoTracks()[0];
@@ -1536,6 +1564,9 @@ async function startFallbackCamera(deviceId = null) {
         stopCameraTracks();
 
         cameraIsOn = false;
+
+        activeDeviceId = null;
+
 
         if (error.name === "NotAllowedError") {
 
@@ -1611,6 +1642,7 @@ function prepareModelForAR() {
 
     reticle.visible = false;
 
+
     if (!currentModelObject) {
 
         console.warn(
@@ -1621,13 +1653,16 @@ function prepareModelForAR() {
 
     }
 
+
     // Remove from desktop scene.
 
     scene.remove(currentModelObject);
 
+
     // Reset local position.
 
     currentModelObject.position.set(0, 0, 0);
+
 
     // Apply AR scale.
 
@@ -1636,6 +1671,7 @@ function prepareModelForAR() {
         AR_MODEL_SIZE / currentModelDimension
 
     );
+
 
     // Attach to AR group.
 
@@ -1658,9 +1694,12 @@ function restoreModelFromAR() {
 
     hasPlacedModel = false;
 
+
     if (!currentModelObject) return;
 
+
     placementGroup.remove(currentModelObject);
+
 
     const offset =
         MODEL_OFFSETS[currentModel] || {
@@ -1669,11 +1708,13 @@ function restoreModelFromAR() {
             z: 0
         };
 
+
     currentModelObject.position.set(
         offset.x,
         offset.y,
         offset.z
     );
+
 
     currentModelObject.scale.setScalar(
 
@@ -1681,14 +1722,15 @@ function restoreModelFromAR() {
 
     );
 
+
     scene.add(currentModelObject);
 
     resetCamera();
 
+
     console.log("Model restored to desktop viewer.");
 
 }
-
 
 
 /* ============================================================
@@ -1699,36 +1741,48 @@ function placeModelOnSurface() {
 
     if (!isARActive) return;
 
+
     if (!hitTestSource || !reticle.visible) {
 
         console.warn("No detected surface yet.");
 
         if (placementMessage) {
+
             placementMessage.textContent =
                 "No surface detected. Move your phone slowly and try again.";
+
         }
 
         return;
+
     }
+
 
     if (!currentModelObject) {
 
         console.warn("3D model is not ready.");
 
         if (placementMessage) {
+
             placementMessage.textContent =
                 "Please wait for the 3D model to finish loading.";
+
         }
 
         return;
+
     }
 
+
     // Get detected surface position.
+
     placementGroup.position.setFromMatrixPosition(
         reticle.matrix
     );
 
+
     // Get detected surface rotation.
+
     const rotationMatrix = new THREE.Matrix4();
 
     rotationMatrix.extractRotation(reticle.matrix);
@@ -1737,12 +1791,16 @@ function placeModelOnSurface() {
         rotationMatrix
     );
 
+
     // Show the model.
+
     placementGroup.visible = true;
 
     hasPlacedModel = true;
 
+
     console.log("3D MODEL PLACED SUCCESSFULLY.");
+
 
     if (placementMessage) {
 
@@ -1756,9 +1814,6 @@ function placeModelOnSurface() {
 }
 
 
-
-
-
 /* ============================================================
    39. WEBXR SURFACE DETECTION
 ============================================================ */
@@ -1766,53 +1821,81 @@ function placeModelOnSurface() {
 function updateHitTest(frame) {
 
     if (!isARActive || !frame || !hitTestSource) {
+
         reticle.visible = false;
+
         return;
+
     }
 
-    // Always obtain the current rendering reference space.
-    const referenceSpace = renderer.xr.getReferenceSpace();
+
+    // Get the current rendering reference space.
+
+    const referenceSpace =
+        renderer.xr.getReferenceSpace();
+
 
     if (!referenceSpace) {
+
         reticle.visible = false;
+
         return;
+
     }
 
+
     // Request detected real-world surfaces.
-    const hitResults = frame.getHitTestResults(hitTestSource);
+
+    const hitResults =
+        frame.getHitTestResults(hitTestSource);
+
 
     if (!hitResults || hitResults.length === 0) {
 
         reticle.visible = false;
 
+
         if (placementMessage && !hasPlacedModel) {
+
             placementMessage.textContent =
                 "Scanning... Move your phone slowly across a flat surface.";
+
         }
 
         return;
+
     }
 
+
     // Use the closest detected surface.
+
     const hit = hitResults[0];
 
     const pose = hit.getPose(referenceSpace);
 
+
     if (!pose) {
+
         reticle.visible = false;
+
         return;
+
     }
 
+
     // Apply the detected surface transformation.
+
     reticle.matrix.fromArray(pose.transform.matrix);
 
     reticle.matrixWorldNeedsUpdate = true;
 
+
     // Show the gold surface indicator.
+
     reticle.visible = true;
 
-    // Update world coordinates.
     reticle.updateMatrixWorld(true);
+
 
     if (placementMessage && !hasPlacedModel) {
 
@@ -1824,10 +1907,6 @@ function updateHitTest(frame) {
 }
 
 
-
-
-
-
 /* ============================================================
    40. START REAL WEBXR AR
 ============================================================ */
@@ -1835,40 +1914,59 @@ function updateHitTest(frame) {
 async function startARSession() {
 
     if (!navigator.xr) {
-        throw new Error("WebXR is unavailable on this device.");
+
+        throw new Error(
+            "WebXR is unavailable on this device."
+        );
+
     }
+
 
     const supported =
         await navigator.xr.isSessionSupported("immersive-ar");
 
+
     if (!supported) {
-        throw new Error("Immersive AR is not supported.");
+
+        throw new Error(
+            "Immersive AR is not supported."
+        );
+
     }
+
 
     renderer.xr.enabled = true;
 
     renderer.xr.setReferenceSpaceType("local");
 
+
     let session = null;
+
 
     try {
 
         // Request real-world AR.
+
         session = await navigator.xr.requestSession(
             "immersive-ar",
             {
                 requiredFeatures: ["hit-test"],
+
                 optionalFeatures: [
                     "local-floor",
                     "dom-overlay"
                 ],
+
                 domOverlay: {
                     root: container
                 }
+
             }
         );
 
+
         arSession = session;
+
 
         session.addEventListener(
             "end",
@@ -1876,57 +1974,97 @@ async function startARSession() {
             { once: true }
         );
 
+
         // Stop webcam fallback.
+
         stopCameraTracks();
+
+        cameraIsOn = false;
 
         cameraFeed.style.display = "none";
 
+
         // Connect WebXR to Three.js.
+
         await renderer.xr.setSession(session);
 
+
         // Get the actual rendering reference space.
-        localReferenceSpace = renderer.xr.getReferenceSpace();
+
+        localReferenceSpace =
+            renderer.xr.getReferenceSpace();
+
 
         if (!localReferenceSpace) {
-            throw new Error("Unable to initialize AR reference space.");
+
+            throw new Error(
+                "Unable to initialize AR reference space."
+            );
+
         }
+
 
         // Create viewer reference space.
-        viewerSpace = await session.requestReferenceSpace("viewer");
+
+        viewerSpace =
+            await session.requestReferenceSpace("viewer");
+
 
         // Initialize real-world hit testing.
-        hitTestSource = await session.requestHitTestSource({
-            space: viewerSpace
-        });
+
+        hitTestSource =
+            await session.requestHitTestSource({
+
+                space: viewerSpace
+
+            });
+
 
         if (!hitTestSource) {
-            throw new Error("Unable to create hit-test source.");
+
+            throw new Error(
+                "Unable to create hit-test source."
+            );
+
         }
 
-        // Activate AR only after successful initialization.
+
+        // Activate AR after successful initialization.
+
         isARActive = true;
 
         cameraIsOn = true;
 
         hasPlacedModel = false;
 
+
         // Prepare model.
+
         prepareModelForAR();
 
+
         // Disable desktop controls.
+
         controls.enabled = false;
 
+
         // Reset reticle.
+
         reticle.visible = false;
 
+
         // Listen for screen taps.
+
         session.addEventListener(
             "select",
             placeModelOnSurface
         );
 
+
         // Update UI.
+
         cameraToggle.textContent = "✕";
+
         cameraToggle.title = "Exit AR";
 
         cameraToggle.setAttribute(
@@ -1934,8 +2072,10 @@ async function startARSession() {
             "Exit AR"
         );
 
+
         cameraMessage.textContent =
             "Real-world AR is active.";
+
 
         if (placementMessage) {
 
@@ -1946,25 +2086,50 @@ async function startARSession() {
 
         }
 
+
         console.log("========== AR DEBUG ==========");
+
         console.log("AR SESSION:", session);
+
         console.log("HIT TEST SOURCE:", hitTestSource);
+
         console.log("VIEWER SPACE:", viewerSpace);
+
         console.log("REFERENCE SPACE:", localReferenceSpace);
+
         console.log("AR ACTIVE:", isARActive);
+
         console.log("==============================");
+
 
     } catch (error) {
 
         console.error("AR STARTUP ERROR:", error);
 
+
         if (session) {
 
             try {
+
                 await session.end();
+
             } catch (endError) {
-                console.warn("Session cleanup:", endError);
+
+                console.warn(
+                    "Session cleanup:",
+                    endError
+                );
+
             }
+
+        }
+
+
+        // Reset AR state.
+
+        if (hitTestSource) {
+
+            hitTestSource.cancel();
 
         }
 
@@ -1988,13 +2153,12 @@ async function startARSession() {
 
         controls.enabled = true;
 
+
         throw error;
 
     }
 
 }
-
-
 
 
 /* ============================================================
@@ -2004,6 +2168,7 @@ async function startARSession() {
 async function stopARSession() {
 
     if (!arSession) return;
+
 
     try {
 
@@ -2029,6 +2194,7 @@ function onARSessionEnd() {
 
     console.log("WebXR AR session ended.");
 
+
     if (hitTestSource) {
 
         hitTestSource.cancel();
@@ -2036,6 +2202,7 @@ function onARSessionEnd() {
         hitTestSource = null;
 
     }
+
 
     viewerSpace = null;
 
@@ -2079,15 +2246,15 @@ function onARSessionEnd() {
     cameraMessage.textContent =
         "AR session ended.";
 
+
     if (placementMessage) {
 
         placementMessage.hidden = true;
 
     }
 
-    console.log(
-        "Desktop viewer restored."
-    );
+
+    console.log("Desktop viewer restored.");
 
 }
 
@@ -2117,6 +2284,7 @@ async function startExperience() {
             error
         );
 
+
         const reason =
             error.message || "Unknown AR error";
 
@@ -2141,6 +2309,7 @@ async function startExperience() {
                 "Webcam overlay active. AR unavailable: " +
                 reason;
 
+
             if (placementMessage) {
 
                 placementMessage.hidden = false;
@@ -2164,6 +2333,20 @@ async function startExperience() {
 cameraToggle.addEventListener(
     "click",
     async () => {
+
+        // Hide AR introduction hint.
+
+        if (cameraHint) {
+
+            cameraHint.hidden = true;
+
+        }
+
+
+        // Prevent overlapping camera requests.
+
+        if (isStartingExperience) return;
+
 
         // Exit real AR.
 
@@ -2194,7 +2377,22 @@ cameraToggle.addEventListener(
 
         // Start AR or fallback.
 
-        await startExperience();
+        isStartingExperience = true;
+
+        cameraToggle.disabled = true;
+
+
+        try {
+
+            await startExperience();
+
+        } finally {
+
+            isStartingExperience = false;
+
+            cameraToggle.disabled = false;
+
+        }
 
     }
 );
@@ -2210,11 +2408,14 @@ function resizeViewer() {
 
     const height = container.clientHeight;
 
+
     if (!width || !height) return;
+
 
     camera.aspect = width / height;
 
     camera.updateProjectionMatrix();
+
 
     renderer.setSize(width, height);
 
@@ -2226,11 +2427,11 @@ function resizeViewer() {
 
 }
 
+
 window.addEventListener(
     "resize",
     resizeViewer
 );
-
 
 
 /* ============================================================
@@ -2239,30 +2440,48 @@ window.addEventListener(
 
 const clock = new THREE.Clock();
 
+
 function animate(time, frame) {
 
-    const delta = Math.min(clock.getDelta(), 0.05);
+    const delta = Math.min(
+        clock.getDelta(),
+        0.05
+    );
+
 
     // Update GLB animations.
+
     if (currentMixer) {
+
         currentMixer.update(delta);
+
     }
+
 
     // Continuously detect surfaces in AR.
+
     if (isARActive && frame) {
+
         updateHitTest(frame);
+
     }
+
 
     // Desktop orbit controls only.
+
     if (!isARActive) {
+
         controls.update();
+
     }
 
+
     renderer.render(scene, camera);
+
 }
 
-renderer.setAnimationLoop(animate);
 
+renderer.setAnimationLoop(animate);
 
 
 /* ============================================================
@@ -2273,19 +2492,58 @@ window.addEventListener(
     "beforeunload",
     () => {
 
+        // Stop camera.
+
         stopCameraTracks();
 
+        cameraIsOn = false;
+
+
+        // Stop narration.
+
         narrationAudio.pause();
+
+        narrationAudio.removeAttribute("src");
+
+        narrationAudio.load();
+
+
+        // Stop progress animation.
 
         cancelAnimationFrame(
             progressAnimationFrame
         );
 
+
+        // Stop AR hit testing.
+
         if (hitTestSource) {
 
             hitTestSource.cancel();
 
+            hitTestSource = null;
+
         }
+
+
+        // Dispose current model.
+
+        removeCurrentModel();
+
+
+        // Dispose Three.js controls and resources.
+
+        controls.dispose();
+
+        reticleGeometry.dispose();
+
+        reticleMaterial.dispose();
+
+        dracoLoader.dispose();
+
+        renderer.setAnimationLoop(null);
+
+        renderer.dispose();
 
     }
 );
@@ -2299,8 +2557,10 @@ languageSelect.value = currentLanguage;
 
 narrationAudio.muted = isMuted;
 
+
 progressRing.style.strokeDasharray =
     CIRCLE_CIRCUMFERENCE;
+
 
 resetAudioProgress();
 
@@ -2310,10 +2570,12 @@ updatePlayButton();
 
 resizeViewer();
 
+
 cameraFeed.style.display = "none";
 
 cameraMessage.textContent =
     "Camera is currently off.";
+
 
 if (placementMessage) {
 
@@ -2325,6 +2587,7 @@ if (placementMessage) {
 // Load first available model.
 
 loadModel(1);
+
 
 console.log(
     "Kinoingan & Suminundu 3D viewer initialized."
