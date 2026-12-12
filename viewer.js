@@ -1818,7 +1818,7 @@ function updateHitTest(frame) {
 
     // Show the ring only before model placement.
 
-    reticle.visible = !hasPlacedModel;
+    reticle.visible = true;
 
     reticle.updateMatrixWorld(true);
 
