@@ -1,4 +1,3 @@
-
 import { loadGLTF, loadAudio } from "./libs/loader.js";
 
 const THREE = window.MINDAR.IMAGE.THREE; // use MindAR's own copy of three.js
@@ -51,9 +50,9 @@ const initializeMindAR = () => {
     container: document.querySelector("#ar-container"),
     imageTargetSrc: TARGET_FILE,
     maxTrack: 1,
-    // Reduce small tracking movements.
-    filterMinCF: 0.0005,
+    filterMinCF: 0.0001,
     filterBeta: 1000,
+    missTolerance: 2
   });
 };
 
