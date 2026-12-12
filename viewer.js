@@ -1774,7 +1774,7 @@ function updateHitTest(frame) {
         hasDetectedSurface = false;
 
 
-        if (placementMessage && !hasPlacedModel) {
+        if (placementMessage) {
 
             placementMessage.textContent =
                 "Scanning... Move your phone slowly across a flat surface.";
@@ -1816,22 +1816,24 @@ function updateHitTest(frame) {
     hasDetectedSurface = true;
 
 
-    // Show the ring only before model placement.
+    // Show the ring whenever a surface is detected.
 
     reticle.visible = true;
 
     reticle.updateMatrixWorld(true);
 
 
-    if (placementMessage && !hasPlacedModel) {
+    if (placementMessage) {
 
-        placementMessage.textContent =
-            "Surface detected! Tap your screen to place the model.";
+        placementMessage.textContent = hasPlacedModel
+
+            ? "Surface detected! Tap to reposition your model."
+
+            : "Surface detected! Tap your screen to place the model.";
 
     }
 
 }
-
 
 /* 40. START REAL WEBXR AR */
 
