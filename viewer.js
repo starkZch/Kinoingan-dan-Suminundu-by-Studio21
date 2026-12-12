@@ -1,3 +1,4 @@
+
 /* 1. IMPORTS */
 
 import * as THREE from "three";
@@ -482,6 +483,67 @@ function resetReticle() {
 }
 
 
+// Placement message fade settings.
+
+let placementFadeTimeout = null;
+
+let currentPlacementText = "";
+
+
+function updatePlacementMessage(message, fade = false) {
+
+    if (!placementMessage) return;
+
+
+    // Avoid restarting the fade timer every frame.
+
+    if (currentPlacementText === message) return;
+
+
+    currentPlacementText = message;
+
+    clearTimeout(placementFadeTimeout);
+
+
+    placementMessage.hidden = false;
+
+    placementMessage.textContent = message;
+
+    placementMessage.style.transition =
+        "opacity 1.2s ease";
+
+    placementMessage.style.opacity = "1";
+
+
+    if (fade) {
+
+        placementFadeTimeout = setTimeout(() => {
+
+            placementMessage.style.opacity = "0.35";
+
+        }, 2500);
+
+    }
+
+}
+
+
+function resetPlacementMessage(message) {
+
+    if (!placementMessage) return;
+
+
+    clearTimeout(placementFadeTimeout);
+
+    currentPlacementText = "";
+
+    placementMessage.style.opacity = "1";
+
+    updatePlacementMessage(message);
+
+}
+
+
 /* 14. GLTF LOADER */
 
 // Draco decoder support for Draco-compressed GLB models.
@@ -878,6 +940,10 @@ async function loadModel(modelNumberValue) {
 
         resetReticle();
 
+        resetPlacementMessage(
+            "Loading new model... Scan for a surface to place it."
+        );
+
     }
 
 
@@ -1024,12 +1090,9 @@ async function loadModel(modelNumberValue) {
 
         if (isARActive && !hasPlacedModel) {
 
-            if (placementMessage) {
-
-                placementMessage.textContent =
-                    "Model ready! Scan for a surface to place it.";
-
-            }
+            resetPlacementMessage(
+                "Model ready! Scan for a surface to place it."
+            );
 
         }
 
@@ -1508,14 +1571,9 @@ async function startFallbackCamera(deviceId = null) {
         cameraMessage.textContent =
             "Webcam overlay mode. Real-world surface tracking is unavailable.";
 
-        if (placementMessage) {
-
-            placementMessage.hidden = false;
-
-            placementMessage.textContent =
-                "Your 3D model is displayed over the camera feed. Surface anchoring is unavailable in this mode.";
-
-        }
+        resetPlacementMessage(
+            "Your 3D model is displayed over the camera feed. Surface anchoring is unavailable in this mode."
+        );
 
 
         console.log(
@@ -1589,7 +1647,11 @@ function stopFallbackCamera() {
 
     if (placementMessage) {
 
+        clearTimeout(placementFadeTimeout);
+
         placementMessage.hidden = true;
+
+        currentPlacementText = "";
 
     }
 
@@ -1609,6 +1671,10 @@ function prepareModelForAR() {
     placementGroup.visible = false;
 
     resetReticle();
+
+    resetPlacementMessage(
+        "Move your phone slowly to scan for surfaces."
+    );
 
 
     if (!currentModelObject) {
@@ -1712,12 +1778,9 @@ function placeModelOnSurface() {
 
         console.warn("No detected surface yet.");
 
-        if (placementMessage) {
-
-            placementMessage.textContent =
-                "No surface detected. Move your phone slowly and try again.";
-
-        }
+        updatePlacementMessage(
+            "No surface detected. Move your phone slowly and try again."
+        );
 
         return;
 
@@ -1728,12 +1791,9 @@ function placeModelOnSurface() {
 
         console.warn("3D model is not ready.");
 
-        if (placementMessage) {
-
-            placementMessage.textContent =
-                "Please wait for the 3D model to finish loading.";
-
-        }
+        updatePlacementMessage(
+            "Please wait for the 3D model to finish loading."
+        );
 
         return;
 
@@ -1744,12 +1804,9 @@ function placeModelOnSurface() {
 
     if (hasPlacedModel && !isReticleRepositioning) {
 
-        if (placementMessage) {
-
-            placementMessage.textContent =
-                "Move your phone to another position to reposition the model.";
-
-        }
+        updatePlacementMessage(
+            "Model placed. Move your phone to another position to reposition."
+        );
 
         return;
 
@@ -1788,14 +1845,10 @@ function placeModelOnSurface() {
     console.log("3D MODEL PLACED SUCCESSFULLY.");
 
 
-    if (placementMessage) {
-
-        placementMessage.hidden = false;
-
-        placementMessage.textContent =
-            "Model placed! Move your phone to another position to reposition.";
-
-    }
+    updatePlacementMessage(
+        "Model placed! Move your phone to another position to reposition.",
+        true
+    );
 
 }
 
@@ -1847,8 +1900,9 @@ function updateHitTest(frame) {
 
         if (placementMessage && !hasPlacedModel) {
 
-            placementMessage.textContent =
-                "Scanning... Move your phone slowly across a flat surface.";
+            updatePlacementMessage(
+                "Scanning... Move your phone slowly across a flat surface."
+            );
 
         }
 
@@ -1901,6 +1955,10 @@ function updateHitTest(frame) {
 
         showReticle();
 
+        updatePlacementMessage(
+            "Surface detected! Tap your screen to place the model."
+        );
+
     } else {
 
         const distance =
@@ -1938,9 +1996,18 @@ function updateHitTest(frame) {
 
             showReticle();
 
+            updatePlacementMessage(
+                "New position detected! Tap to reposition your model."
+            );
+
         } else {
 
             hideReticle();
+
+            updatePlacementMessage(
+                "Model placed! Move your phone to another position to reposition.",
+                true
+            );
 
         }
 
@@ -1948,30 +2015,6 @@ function updateHitTest(frame) {
 
 
     reticle.updateMatrixWorld(true);
-
-
-    // Update placement instructions.
-
-    if (placementMessage) {
-
-        if (!hasPlacedModel) {
-
-            placementMessage.textContent =
-                "Surface detected! Tap your screen to place the model.";
-
-        } else if (isReticleRepositioning) {
-
-            placementMessage.textContent =
-                "New position detected! Tap to reposition your model.";
-
-        } else {
-
-            placementMessage.textContent =
-                "Model placed. Move your phone to another position to reposition.";
-
-        }
-
-    }
 
 }
 
@@ -2146,14 +2189,9 @@ async function startARSession() {
             "Real-world AR is active.";
 
 
-        if (placementMessage) {
-
-            placementMessage.hidden = false;
-
-            placementMessage.textContent =
-                "Move your phone slowly to scan for surfaces.";
-
-        }
+        resetPlacementMessage(
+            "Move your phone slowly to scan for surfaces."
+        );
 
 
         console.log("========== AR DEBUG ==========");
@@ -2318,7 +2356,11 @@ function onARSessionEnd() {
 
     if (placementMessage) {
 
+        clearTimeout(placementFadeTimeout);
+
         placementMessage.hidden = true;
+
+        currentPlacementText = "";
 
     }
 
@@ -2379,14 +2421,9 @@ async function startExperience() {
                 reason;
 
 
-            if (placementMessage) {
-
-                placementMessage.hidden = false;
-
-                placementMessage.textContent =
-                    "Real-world surface placement is unavailable in webcam mode.";
-
-            }
+            resetPlacementMessage(
+                "Real-world surface placement is unavailable in webcam mode."
+            );
 
         }
 
@@ -2582,6 +2619,11 @@ window.addEventListener(
         stopCameraTracks();
 
         cameraIsOn = false;
+
+
+        // Clear placement message timer.
+
+        clearTimeout(placementFadeTimeout);
 
 
         // Stop narration.
