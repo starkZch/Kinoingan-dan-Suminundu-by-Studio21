@@ -10,9 +10,10 @@ const MAX_ZOOM = 3;
 const TURN_SPEED = 0.01;
 const AUTO_ROTATION_SPEED = 0.10;
 const MODEL_ROTATION_X = Math.PI / 2;
+const EYE_LEVEL_OFFSET_Y = -0.2;
 const FADE_TIME = 0.3;
 const VIEW_TRANSITION_SPEED = 6;
-const EYE_LEVEL_MIN_ROTATION_X = -Math.PI * 5 / 6;
+const EYE_LEVEL_MIN_ROTATION_X = -Math.PI * 7 / 8;
 const EYE_LEVEL_MAX_ROTATION_X = -Math.PI / 4;
 const TAP_THRESHOLD = 8;
 const REPLAY_DELAY = 3000;
@@ -26,8 +27,8 @@ const DESKTOP_PIXEL_RATIO = 1.5;
 const TEXT = {
   en: {
     pointCamera: "Point the camera at the image",
-    drag: "Drag to rotate • Pinch to zoom",
-    fly: "🪽 Tap to let Kondiu fly • Tap again to reset • Drag to rotate • Pinch to zoom",
+    drag: "Tap to switch view • Drag to rotate • Pinch to zoom",
+    fly: "🪽 Tap to let Kondiu fly & switch view • Tap again to reset • Drag to rotate • Pinch to zoom",
     loading: (page) => `Loading Page ${page}...`,
     modelError: "The 3D model could not be loaded.",
     audioError: "The narration could not be loaded.",
@@ -41,8 +42,8 @@ const TEXT = {
   },
   bm: {
     pointCamera: "Halakan kamera ke arah imej",
-    drag: "Seret untuk memutar • Perhatikan putaran • Cubit untuk zum",
-    fly: "🪽 Ketik untuk membuat Kondiu terbang • Ketik lagi untuk kembali ke posisi asal • Seret untuk memutar • Perhatikan putaran • Cubit untuk zum",
+    drag: "Ketik untuk tukar pandangan • Seret untuk memutar • Perhatikan putaran • Cubit untuk zum",
+    fly: "🪽 Ketik untuk menerbangkan Kondiu • Ketik lagi untuk kembali ke pandangan asal • Seret untuk memutar • Cubit untuk zum",
     loading: (page) => `Memuatkan Halaman ${page}...`,
     modelError: "Model 3D tidak dapat dimuatkan.",
     audioError: "Narasi tidak dapat dimuatkan.",
@@ -424,6 +425,8 @@ const addModelToAnchor = (page, gltf, listener) => {
     page,
     anchor,
     pivot,
+    originalPositionY: pivot.position.y,
+    targetPositionY: pivot.position.y,
     model,
     mixer,
     hasAnimations,
@@ -575,6 +578,9 @@ const setupGestures = (renderer, camera) => {
     if (hits.length > 0) {
       activePage.isEyeLevel = !activePage.isEyeLevel;
       activePage.targetViewRotationX = activePage.isEyeLevel ? -MODEL_ROTATION_X : 0;
+      activePage.targetPositionY = activePage.isEyeLevel
+      ? activePage.originalPositionY + EYE_LEVEL_OFFSET_Y
+      : activePage.originalPositionY;
       activePage.playNext();
       console.log(activePage.isEyeLevel ? "Eye-level view activated." : "Top view restored.");
     }
@@ -708,10 +714,12 @@ const setupGestures = (renderer, camera) => {
 const startRenderingLoop = (renderer, scene, camera) => {
   const clock = new THREE.Clock();
   let previousTime = 0;
+
   renderer.setAnimationLoop(() => {
     const currentTime = clock.getElapsedTime();
     const delta = Math.min(currentTime - previousTime, 0.05);
     previousTime = currentTime;
+
     if (activePage && !activePage.disposed) {
       // Update only models that contain animation clips.
       if (activePage.hasAnimations) {
@@ -720,12 +728,17 @@ const startRenderingLoop = (renderer, scene, camera) => {
 
       // Smoothly transition between top and eye-level views.
       const targetRotation = activePage.targetViewRotationX;
+
       activePage.pivot.rotation.x += (targetRotation - activePage.pivot.rotation.x) * Math.min(1, delta * VIEW_TRANSITION_SPEED);
+
+      activePage.pivot.position.y += (activePage.targetPositionY - activePage.pivot.position.y) * Math.min(1, delta * VIEW_TRANSITION_SPEED);
+
       // Automatically rotate only when the user is not dragging.
       if (!isDraggingModel) {
         activePage.pivot.rotation.z += AUTO_ROTATION_SPEED * delta;
       }
     }
+
     // Render the AR scene.
     renderer.render(scene, camera);
   });
