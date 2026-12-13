@@ -30,6 +30,13 @@ const MODEL_SIZE = 3;
 // Real-world AR size (metres)
 const AR_MODEL_SIZE = 0.5;
 
+// AR touch interaction
+const AR_ROTATION_SPEED = 0.01;
+
+const AR_MIN_SCALE = 0.5;
+
+const AR_MAX_SCALE = 2.0;
+
 // Desktop model positioning
 const MODEL_OFFSETS = {
 
@@ -390,6 +397,136 @@ const placementGroup = new THREE.Group();
 placementGroup.visible = false;
 
 scene.add(placementGroup);
+
+/* 12.1. AR TOUCH CONTROLS */
+
+// Track active touch pointers.
+const arPointers = new Map();
+
+let lastARPinchDistance = 0;
+
+let suppressARSelectUntil = 0;
+
+
+// Reset the AR model's rotation and scale.
+function resetARModelTransform() {
+    placementGroup.rotation.set(0, 0, 0);
+    placementGroup.scale.setScalar(1);
+    arPointers.clear();
+    lastARPinchDistance = 0;
+    suppressARSelectUntil = 0;
+}
+
+
+// Calculate the distance between two fingers.
+function getARPinchDistance() {
+    const pointers = Array.from(arPointers.values());
+
+    if (pointers.length < 2) return 0;
+
+    const deltaX = pointers[1].x - pointers[0].x;
+    const deltaY = pointers[1].y - pointers[0].y;
+
+    return Math.hypot(deltaX, deltaY);
+}
+
+
+/* 12.2. AR TOUCH EVENT LISTENERS */
+
+// Start tracking a touch.
+renderer.domElement.addEventListener("pointerdown", event => {
+    if (!isARActive || !hasPlacedModel) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (arPointers.size >= 2) return;
+
+    event.preventDefault();
+
+    renderer.domElement.setPointerCapture(event.pointerId);
+
+    arPointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY
+    });
+
+    if (arPointers.size === 2) {
+        lastARPinchDistance = getARPinchDistance();
+    }
+});
+
+
+// Rotate or scale the placed model.
+renderer.domElement.addEventListener("pointermove", event => {
+    if (!isARActive || !hasPlacedModel) return;
+    if (!arPointers.has(event.pointerId)) return;
+
+    event.preventDefault();
+
+    const previousPointer = arPointers.get(event.pointerId);
+
+    const deltaX = event.clientX - previousPointer.x;
+    const deltaY = event.clientY - previousPointer.y;
+
+    arPointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY
+    });
+
+
+    // One finger: rotate the model.
+    if (arPointers.size === 1) {
+        if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) {
+            suppressARSelectUntil = performance.now() + 350;
+        }
+
+        placementGroup.rotateY(
+            deltaX * AR_ROTATION_SPEED
+        );
+    }
+
+
+    // Two fingers: scale the model.
+    if (arPointers.size === 2) {
+        const currentDistance = getARPinchDistance();
+
+        if (lastARPinchDistance > 0 && currentDistance > 0) {
+            const scaleFactor =
+                currentDistance / lastARPinchDistance;
+
+            const newScale = THREE.MathUtils.clamp(
+                placementGroup.scale.x * scaleFactor,
+                AR_MIN_SCALE,
+                AR_MAX_SCALE
+            );
+
+            placementGroup.scale.setScalar(newScale);
+
+            if (Math.abs(currentDistance - lastARPinchDistance) > 2) {
+                suppressARSelectUntil = performance.now() + 350;
+            }
+        }
+
+        lastARPinchDistance = currentDistance;
+    }
+});
+
+
+// Stop tracking released fingers.
+function endARTouch(event) {
+    if (!arPointers.has(event.pointerId)) return;
+
+    arPointers.delete(event.pointerId);
+
+    if (arPointers.size === 2) {
+        lastARPinchDistance = getARPinchDistance();
+    } else {
+        lastARPinchDistance = 0;
+    }
+}
+
+
+renderer.domElement.addEventListener("pointerup", endARTouch);
+renderer.domElement.addEventListener("pointercancel", endARTouch);
+renderer.domElement.addEventListener("lostpointercapture", endARTouch);
 
 
 /* 13. AR RETICLE */
@@ -937,6 +1074,8 @@ async function loadModel(modelNumberValue) {
         hasDetectedSurface = false;
 
         placementGroup.visible = false;
+
+        resetARModelTransform();
 
         resetReticle();
 
@@ -1668,6 +1807,8 @@ function prepareModelForAR() {
 
     hasDetectedSurface = false;
 
+    resetARModelTransform();
+
     placementGroup.visible = false;
 
     resetReticle();
@@ -1772,6 +1913,10 @@ function restoreModelFromAR() {
 function placeModelOnSurface() {
 
     if (!isARActive) return;
+
+    // Ignore accidental placement events caused by dragging or pinching.
+
+    if (performance.now() < suppressARSelectUntil) return;
 
 
     if (!hitTestSource || !hasDetectedSurface) {
