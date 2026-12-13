@@ -8,9 +8,12 @@ const TARGET_FILE = "./assets/targets/pages.mind";
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
 const TURN_SPEED = 0.01;
-const AUTO_ROTATION_SPEED = 0.35;
+const AUTO_ROTATION_SPEED = 0.10;
 const MODEL_ROTATION_X = Math.PI / 2;
 const FADE_TIME = 0.3;
+const VIEW_TRANSITION_SPEED = 6;
+const EYE_LEVEL_MIN_ROTATION_X = -Math.PI * 5 / 6;
+const EYE_LEVEL_MAX_ROTATION_X = -Math.PI / 4;
 const TAP_THRESHOLD = 8;
 const REPLAY_DELAY = 3000;
 const REPLAY_BUTTON_DELAY = 4000;
@@ -436,6 +439,8 @@ const addModelToAnchor = (page, gltf, listener) => {
     replayTimer: null,
     playbackId: 0,
     zoom: 1,
+    isEyeLevel: false,
+    targetViewRotationX: 0,
     disposed: false
   };
 
@@ -451,6 +456,8 @@ const activatePage = (pageObject) => {
   }
   activePage = pageObject;
   pageObject.zoom = 1;
+  pageObject.isEyeLevel = false;
+  pageObject.targetViewRotationX = 0;
   pageObject.pivot.rotation.set(0, 0, 0);
   pageObject.pivot.scale.setScalar(1);
   if (replayButton) {
@@ -534,6 +541,7 @@ const setupGestures = (renderer, camera) => {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let lastX = 0;
+  let lastY = 0;
   let lastDistance = 0;
 
   // Prevent the browser from interpreting touch gestures as page scrolling.
@@ -553,9 +561,9 @@ const setupGestures = (renderer, camera) => {
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
 
-  // Check whether the tap hits Model 5.
+  // Check whether the user tapped an active model.
   const detectModelTap = (e) => {
-    if (!activePage || activePage.page.targetIndex !== 4) return;
+    if (!activePage) return;
     const rect = renderer.domElement.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
       return;
@@ -565,7 +573,10 @@ const setupGestures = (renderer, camera) => {
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObject(activePage.model, true);
     if (hits.length > 0) {
+      activePage.isEyeLevel = !activePage.isEyeLevel;
+      activePage.targetViewRotationX = activePage.isEyeLevel ? -MODEL_ROTATION_X : 0;
       activePage.playNext();
+      console.log(activePage.isEyeLevel ? "Eye-level view activated." : "Top view restored.");
     }
   };
 
@@ -589,8 +600,9 @@ const setupGestures = (renderer, camera) => {
       console.warn("Pointer capture unavailable:", error);
     }
     // One finger: pause automatic rotation while the user holds the model.
-    if (pointers.size === 1) {
+      if (pointers.size === 1) {
       lastX = e.clientX;
+      lastY = e.clientY;
       isDraggingModel = true;
     }
     // Two fingers: switch from rotation to pinch zoom.
@@ -600,7 +612,7 @@ const setupGestures = (renderer, camera) => {
     }
   });
 
-  // POINTER MOVE: rotate or zoom the active model.
+    // POINTER MOVE: rotate or zoom the active model.
   window.addEventListener("pointermove", (e) => {
     if (!pointers.has(e.pointerId)) return;
     const currentPointer = pointers.get(e.pointerId);
@@ -613,10 +625,26 @@ const setupGestures = (renderer, camera) => {
     });
     if (!activePage) return;
     if (pointers.size === 1) {
-      // One finger: rotate freely without automatic rotation fighting the drag.
+      // One finger: rotate horizontally and vertically.
       const deltaX = e.clientX - lastX;
+      const deltaY = e.clientY - lastY;
+
+      // Horizontal drag: rotate the model.
       activePage.pivot.rotation.z += deltaX * TURN_SPEED;
+
+      // Vertical drag: adjust the eye-level viewing angle.
+      if (activePage.isEyeLevel) {
+        activePage.targetViewRotationX = Math.min(
+          EYE_LEVEL_MAX_ROTATION_X,
+          Math.max(
+            EYE_LEVEL_MIN_ROTATION_X,
+            activePage.targetViewRotationX + deltaY * TURN_SPEED
+          )
+        );
+      }
+
       lastX = e.clientX;
+      lastY = e.clientY;
     } else if (pointers.size === 2) {
       // Two fingers: pinch to zoom.
       const currentDistance = distance();
@@ -639,12 +667,12 @@ const setupGestures = (renderer, camera) => {
     pointers.delete(e.pointerId);
 
     // If one finger remains after pinching, allow rotation again.
-    if (pointers.size === 1) {
+        if (pointers.size === 1) {
       lastX = [...pointers.values()][0].x;
+      lastY = [...pointers.values()][0].y;
       lastDistance = 0;
       isDraggingModel = true;
     }
-
     // Release all fingers: resume automatic rotation from the current angle.
     if (pointers.size === 0) {
       lastX = 0;
@@ -689,6 +717,10 @@ const startRenderingLoop = (renderer, scene, camera) => {
       if (activePage.hasAnimations) {
         activePage.mixer.update(delta);
       }
+
+      // Smoothly transition between top and eye-level views.
+      const targetRotation = activePage.targetViewRotationX;
+      activePage.pivot.rotation.x += (targetRotation - activePage.pivot.rotation.x) * Math.min(1, delta * VIEW_TRANSITION_SPEED);
       // Automatically rotate only when the user is not dragging.
       if (!isDraggingModel) {
         activePage.pivot.rotation.z += AUTO_ROTATION_SPEED * delta;
