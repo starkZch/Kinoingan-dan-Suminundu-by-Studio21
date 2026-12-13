@@ -1,4 +1,3 @@
-
 /* 1. IMPORTS */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -65,6 +64,7 @@ let hitTestSource = null;
 let placementAnchor = null;
 let isCreatingAnchor = false;
 let anchorRequestID = 0;
+let isRepositioning = false;
 
 const anchorMatrix = new THREE.Matrix4();
 const anchorScale = new THREE.Vector3();
@@ -145,16 +145,16 @@ camera.position.set(0, 0.3, 4.5);
 
 // Renderer
 const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    alpha: true
+    antialias: false,
+    alpha: true,
+    powerPreference: "low-power"
 });
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(container.clientWidth, container.clientHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setClearColor(0x000000, 0);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = false;
 renderer.xr.enabled = true;
 
 // Canvas layout
@@ -222,7 +222,12 @@ function removePlacementAnchor() {
     anchorRequestID++;
 
     if (placementAnchor) {
-        placementAnchor.delete();
+        try {
+            placementAnchor.delete();
+        } catch (error) {
+            console.warn("Could not remove AR anchor:", error);
+        }
+
         placementAnchor = null;
     }
 
@@ -447,11 +452,28 @@ function resetCamera() {
 
 /* 17. DISPOSE MODEL RESOURCES */
 function disposeModelScene(model) {
+    const disposedTextures = new Set();
+    const disposedMaterials = new Set();
+    const disposedGeometries = new Set();
+    const disposedSkeletons = new Set();
+
     model.traverse(object => {
         if (!object.isMesh) return;
 
-        if (object.geometry) {
+        if (
+            object.geometry &&
+            !disposedGeometries.has(object.geometry)
+        ) {
+            disposedGeometries.add(object.geometry);
             object.geometry.dispose();
+        }
+
+        if (
+            object.skeleton &&
+            !disposedSkeletons.has(object.skeleton)
+        ) {
+            disposedSkeletons.add(object.skeleton);
+            object.skeleton.dispose();
         }
 
         const materials = Array.isArray(object.material)
@@ -459,10 +481,17 @@ function disposeModelScene(model) {
             : [object.material];
 
         materials.forEach(material => {
-            if (!material) return;
+            if (!material || disposedMaterials.has(material)) return;
+
+            disposedMaterials.add(material);
 
             Object.values(material).forEach(value => {
-                if (value && value.isTexture) {
+                if (
+                    value &&
+                    value.isTexture &&
+                    !disposedTextures.has(value)
+                ) {
+                    disposedTextures.add(value);
                     value.dispose();
                 }
             });
@@ -583,7 +612,7 @@ async function autoPlayNarration(audioID = audioRequestNumber) {
 
         narrationStatus.textContent = error.name === "NotAllowedError"
             ? "Press play to hear the narration."
-            : "Unable to play narration. Check the audio file.";
+            : "Unable to play the narration. Check the audio file.";
     }
 
     if (audioID === audioRequestNumber) {
@@ -610,6 +639,7 @@ async function loadModel(modelNumberValue) {
 
         hasPlacedModel = false;
         hasDetectedSurface = false;
+        isRepositioning = false;
 
         placementGroup.visible = false;
 
@@ -983,6 +1013,7 @@ function prepareModelForAR() {
 
     hasPlacedModel = false;
     hasDetectedSurface = false;
+    isRepositioning = false;
 
     resetARModelTransform();
 
@@ -1020,6 +1051,7 @@ function restoreModelFromAR() {
     placementGroup.visible = false;
     hasPlacedModel = false;
     hasDetectedSurface = false;
+    isRepositioning = false;
 
     resetARModelTransform();
 
@@ -1052,12 +1084,27 @@ function restoreModelFromAR() {
 /* 38. PLACE MODEL ON DETECTED SURFACE */
 async function placeModelOnSurface(event) {
     if (!isARActive) return;
-
-    // Prevent accidental placement events caused by dragging or pinching.
     if (performance.now() < suppressARSelectUntil) return;
+    if (isCreatingAnchor) return;
 
-    // Prevent multiple placement or anchor requests.
-    if (hasPlacedModel || isCreatingAnchor) return;
+    // A tap on an already-placed model starts repositioning.
+    if (hasPlacedModel && !isRepositioning) {
+        isRepositioning = true;
+        hasPlacedModel = false;
+
+        removePlacementAnchor();
+
+        placementGroup.visible = false;
+        hasDetectedSurface = false;
+
+        hideReticle();
+
+        resetPlacementMessage(
+            "Scan for another surface, then tap to reposition your model."
+        );
+
+        return;
+    }
 
     if (!hitTestSource || !hasDetectedSurface) {
         console.warn("No detected surface yet.");
@@ -1089,7 +1136,7 @@ async function placeModelOnSurface(event) {
     const hit = hitResults.length > 0 ? hitResults[0] : null;
     const pose = hit ? hit.getPose(referenceSpace) : null;
 
-    // Apply the detected surface transform to the anchor group.
+    // Apply the detected surface transform.
     if (pose) {
         anchorMatrix.fromArray(pose.transform.matrix);
 
@@ -1099,7 +1146,6 @@ async function placeModelOnSurface(event) {
             anchorScale
         );
     } else {
-        // Fall back to the last detected reticle position.
         arAnchorGroup.position.setFromMatrixPosition(reticle.matrix);
 
         const rotationMatrix = new THREE.Matrix4();
@@ -1108,11 +1154,12 @@ async function placeModelOnSurface(event) {
         arAnchorGroup.quaternion.setFromRotationMatrix(rotationMatrix);
     }
 
-    // Show the model.
+    // Show the model at its new position.
     placementGroup.visible = true;
 
     hasPlacedModel = true;
     hasDetectedSurface = false;
+    isRepositioning = false;
     isReticleRepositioning = false;
 
     hideReticle();
@@ -1146,7 +1193,6 @@ async function placeModelOnSurface(event) {
     try {
         const newAnchor = await hit.createAnchor();
 
-        // Ignore anchors created after the session or placement has changed.
         if (
             !isARActive ||
             arSession !== sessionAtPlacement ||
@@ -1158,10 +1204,7 @@ async function placeModelOnSurface(event) {
 
         placementAnchor = newAnchor;
 
-        console.log(
-            "PERSISTENT AR ANCHOR CREATED:",
-            placementAnchor
-        );
+        console.log("PERSISTENT AR ANCHOR CREATED:", placementAnchor);
 
         updatePlacementMessage(
             "Model anchored! Walk around and enjoy the AR experience.",
@@ -1191,8 +1234,8 @@ function updateHitTest(frame) {
         return;
     }
 
-    // Stop surface detection after placement.
-    if (hasPlacedModel) {
+    // Stop surface detection after placement unless repositioning.
+    if (hasPlacedModel && !isRepositioning) {
         hasDetectedSurface = false;
         hideReticle();
         return;
@@ -1349,6 +1392,7 @@ async function startARSession() {
 
         hasPlacedModel = false;
         hasDetectedSurface = false;
+        isRepositioning = false;
 
         prepareModelForAR();
 
@@ -1406,6 +1450,7 @@ async function startARSession() {
         cameraIsOn = false;
         hasPlacedModel = false;
         hasDetectedSurface = false;
+        isRepositioning = false;
 
         resetReticle();
         placementGroup.visible = false;
@@ -1447,6 +1492,7 @@ function onARSessionEnd() {
     cameraIsOn = false;
     hasPlacedModel = false;
     hasDetectedSurface = false;
+    isRepositioning = false;
 
     resetReticle();
     placementGroup.visible = false;
@@ -1557,7 +1603,7 @@ function resizeViewer() {
     camera.updateProjectionMatrix();
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 }
 
 window.addEventListener("resize", resizeViewer);
@@ -1577,7 +1623,7 @@ function animate(time, frame) {
     if (isARActive && frame) {
         updatePlacementAnchor(frame);
 
-        if (!hasPlacedModel) {
+        if (!hasPlacedModel || isRepositioning) {
             updateHitTest(frame);
         }
     }
