@@ -1908,16 +1908,20 @@ function restoreModelFromAR() {
 }
 
 
+
 /* 38. PLACE MODEL ON DETECTED SURFACE */
 
 function placeModelOnSurface() {
 
     if (!isARActive) return;
 
-    // Ignore accidental placement events caused by dragging or pinching.
+    // Prevent accidental placement events caused by dragging or pinching.
 
     if (performance.now() < suppressARSelectUntil) return;
 
+    // Keep the model anchored after its first placement.
+
+    if (hasPlacedModel) return;
 
     if (!hitTestSource || !hasDetectedSurface) {
 
@@ -1931,7 +1935,6 @@ function placeModelOnSurface() {
 
     }
 
-
     if (!currentModelObject) {
 
         console.warn("3D model is not ready.");
@@ -1944,26 +1947,11 @@ function placeModelOnSurface() {
 
     }
 
-
-    // Prevent repositioning while the reticle is hidden.
-
-    if (hasPlacedModel && !isReticleRepositioning) {
-
-        updatePlacementMessage(
-            "Model placed. Move your phone to another position to reposition."
-        );
-
-        return;
-
-    }
-
-
     // Get detected surface position.
 
     placementGroup.position.setFromMatrixPosition(
         reticle.matrix
     );
-
 
     // Get detected surface rotation.
 
@@ -1975,7 +1963,6 @@ function placeModelOnSurface() {
         rotationMatrix
     );
 
-
     // Show the model and hide the reticle.
 
     placementGroup.visible = true;
@@ -1986,16 +1973,16 @@ function placeModelOnSurface() {
 
     hideReticle();
 
-
     console.log("3D MODEL PLACED SUCCESSFULLY.");
 
-
     updatePlacementMessage(
-        "Model placed! Move your phone to another position to reposition.",
+        "Model placed! Walk around and enjoy the AR experience.",
         true
     );
 
 }
+
+
 
 
 /* 39. WEBXR SURFACE DETECTION */
@@ -2012,12 +1999,22 @@ function updateHitTest(frame) {
 
     }
 
+    // Stop surface detection after the model has been placed.
+
+    if (hasPlacedModel) {
+
+        hasDetectedSurface = false;
+
+        hideReticle();
+
+        return;
+
+    }
 
     // Get the current rendering reference space.
 
     const referenceSpace =
         renderer.xr.getReferenceSpace();
-
 
     if (!referenceSpace) {
 
@@ -2029,12 +2026,10 @@ function updateHitTest(frame) {
 
     }
 
-
     // Request detected real-world surfaces.
 
     const hitResults =
         frame.getHitTestResults(hitTestSource);
-
 
     if (!hitResults || hitResults.length === 0) {
 
@@ -2042,26 +2037,19 @@ function updateHitTest(frame) {
 
         hideReticle();
 
-
-        if (placementMessage && !hasPlacedModel) {
-
-            updatePlacementMessage(
-                "Scanning... Move your phone slowly across a flat surface."
-            );
-
-        }
+        updatePlacementMessage(
+            "Scanning... Move your phone slowly across a flat surface."
+        );
 
         return;
 
     }
-
 
     // Use the closest detected surface.
 
     const hit = hitResults[0];
 
     const pose = hit.getPose(referenceSpace);
-
 
     if (!pose) {
 
@@ -2073,91 +2061,23 @@ function updateHitTest(frame) {
 
     }
 
-
     // Apply the detected surface transformation.
 
     reticle.matrix.fromArray(pose.transform.matrix);
 
     reticle.matrixWorldNeedsUpdate = true;
 
-
     // Remember that a surface has been detected.
 
     hasDetectedSurface = true;
 
+    // Show the ring before the first placement.
 
-    // Check whether the detected position is far enough
-    // from the model's current position.
+    showReticle();
 
-    detectedSurfacePosition.setFromMatrixPosition(
-        reticle.matrix
+    updatePlacementMessage(
+        "Surface detected! Tap your screen to place the model."
     );
-
-
-    if (!hasPlacedModel) {
-
-        // Show the ring before the first placement.
-
-        showReticle();
-
-        updatePlacementMessage(
-            "Surface detected! Tap your screen to place the model."
-        );
-
-    } else {
-
-        const distance =
-            detectedSurfacePosition.distanceTo(
-                placementGroup.position
-            );
-
-
-        // Show the ring when moving to a new position.
-
-        if (
-            !isReticleRepositioning &&
-            distance > RETICLE_SHOW_DISTANCE
-        ) {
-
-            isReticleRepositioning = true;
-
-        }
-
-
-        // Hide the ring when returning close to
-        // the model's current position.
-
-        if (
-            isReticleRepositioning &&
-            distance < RETICLE_HIDE_DISTANCE
-        ) {
-
-            isReticleRepositioning = false;
-
-        }
-
-
-        if (isReticleRepositioning) {
-
-            showReticle();
-
-            updatePlacementMessage(
-                "New position detected! Tap to reposition your model."
-            );
-
-        } else {
-
-            hideReticle();
-
-            updatePlacementMessage(
-                "Model placed! Move your phone to another position to reposition.",
-                true
-            );
-
-        }
-
-    }
-
 
     reticle.updateMatrixWorld(true);
 
