@@ -81,10 +81,10 @@ const PAGES = [
   { targetIndex: 3, model: "./assets/models/4.glb", audio: `./assets/audio/sound/${LANGUAGE}/4.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 4, model: "./assets/models/5.glb", audio: `./assets/audio/sound/${LANGUAGE}/5.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 5, model: "./assets/models/6.glb", audio: `./assets/audio/sound/${LANGUAGE}/6.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 6, model: "./assets/models/7.glb", audio: `./assets/audio/sound/${LANGUAGE}/7.mp3`, scale: 0.5, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 7, model: "./assets/models/8.glb", audio: `./assets/audio/sound/${LANGUAGE}/8.mp3`, scale: 0.5, position: { x: 0, y: 0.1, z: 0.02 } },
+  { targetIndex: 6, model: "./assets/models/7.glb", audio: `./assets/audio/sound/${LANGUAGE}/7.mp3`, scale: 1.2, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 7, model: "./assets/models/8.glb", audio: `./assets/audio/sound/${LANGUAGE}/8.mp3`, scale: 1.2, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 8, model: "./assets/models/9.glb", audio: `./assets/audio/sound/${LANGUAGE}/9.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 9, model: "./assets/models/10.glb", audio: `./assets/audio/sound/${LANGUAGE}/10.mp3`, scale: 0.8, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 9, model: "./assets/models/10.glb", audio: `./assets/audio/sound/${LANGUAGE}/10.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 10, model: "./assets/models/11.glb", audio: `./assets/audio/sound/${LANGUAGE}/11.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 11, model: "./assets/models/12.glb", audio: `./assets/audio/sound/${LANGUAGE}/12.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } }
 ];
