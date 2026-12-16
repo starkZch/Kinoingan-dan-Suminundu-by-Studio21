@@ -1235,7 +1235,7 @@ moveButton.hidden = true;
 moveButton.style.cssText =
     "position:absolute; left:50%; bottom:96px; transform:translateX(-50%);" +
     "z-index:10; padding:12px 20px; border:0; border-radius:999px;" +
-    "background:#d9b46a; color:#2b1d0e; font-weight:bold;";
+    "background:#2e7d32; color:#ffffff; font-weight:bold;";
 container.appendChild(moveButton);
 
 moveButton.addEventListener("click", () => {
