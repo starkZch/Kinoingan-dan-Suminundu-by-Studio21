@@ -19,6 +19,7 @@ const AR_MODEL_SIZE = 0.5;
 const AR_ROTATION_SPEED = 0.01;
 const AR_MIN_SCALE = 0.5;
 const AR_MAX_SCALE = 2.0;
+const AR_TAP_THRESHOLD = 8;
 
 // Desktop model positioning
 const MODEL_OFFSETS = {
@@ -50,6 +51,7 @@ let isNarrationPlaying = false;
 let loadRequestNumber = 0;
 let audioRequestNumber = 0;
 let progressAnimationFrame = null;
+let narrationPausedByUser = false;
 
 /* 4. CAMERA AND AR STATE */
 let cameraStream = null;
@@ -273,10 +275,17 @@ renderer.domElement.addEventListener("pointerdown", event => {
 
     arPointers.set(event.pointerId, {
         x: event.clientX,
-        y: event.clientY
+        y: event.clientY,
+        startX: event.clientX,
+        startY: event.clientY,
+        moved: false
     });
 
     if (arPointers.size === 2) {
+        // A pinch is never a tap.
+        arPointers.forEach(pointer => {
+            pointer.moved = true;
+        });
         lastARPinchDistance = getARPinchDistance();
     }
 });
@@ -290,19 +299,22 @@ renderer.domElement.addEventListener("pointermove", event => {
 
     const previousPointer = arPointers.get(event.pointerId);
     const deltaX = event.clientX - previousPointer.x;
-    const deltaY = event.clientY - previousPointer.y;
+
+    // Measure from where the finger started, so slow drags count too.
+    const totalDistance = Math.hypot(
+        event.clientX - previousPointer.startX,
+        event.clientY - previousPointer.startY
+    );
 
     arPointers.set(event.pointerId, {
+        ...previousPointer,
         x: event.clientX,
-        y: event.clientY
+        y: event.clientY,
+        moved: previousPointer.moved || totalDistance > AR_TAP_THRESHOLD
     });
 
     // One finger: rotate the model.
     if (arPointers.size === 1) {
-        if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) {
-            suppressARSelectUntil = performance.now() + 350;
-        }
-
         placementGroup.rotateY(deltaX * AR_ROTATION_SPEED);
     }
 
@@ -320,10 +332,6 @@ renderer.domElement.addEventListener("pointermove", event => {
             );
 
             placementGroup.scale.setScalar(newScale);
-
-            if (Math.abs(currentDistance - lastARPinchDistance) > 2) {
-                suppressARSelectUntil = performance.now() + 350;
-            }
         }
 
         lastARPinchDistance = currentDistance;
@@ -333,6 +341,11 @@ renderer.domElement.addEventListener("pointermove", event => {
 // Stop tracking released fingers.
 function endARTouch(event) {
     if (!arPointers.has(event.pointerId)) return;
+
+    // Ignore the "select" that can follow a drag or pinch.
+    if (arPointers.get(event.pointerId).moved) {
+        suppressARSelectUntil = performance.now() + 350;
+    }
 
     arPointers.delete(event.pointerId);
 
@@ -574,6 +587,7 @@ function updatePlayButton() {
 /* 22. UPDATE NARRATION SOURCE */
 function updateNarration() {
     const requestID = ++audioRequestNumber;
+    narrationPausedByUser = false;
     const audioPath = `assets/audio/sound/${currentLanguage}/${currentModel}.mp3`;
 
     narrationAudio.pause();
@@ -829,9 +843,11 @@ narrationAudio.addEventListener("timeupdate", updateAudioProgress);
 /* 28. PLAY / PAUSE BUTTON */
 narrationToggle.addEventListener("click", async () => {
     if (narrationAudio.paused) {
+        narrationPausedByUser = false;
         await autoPlayNarration();
     } else {
         narrationAudio.pause();
+        narrationPausedByUser = true;
         narrationStatus.textContent = "Narration paused.";
     }
 });
@@ -1085,26 +1101,11 @@ function restoreModelFromAR() {
 async function placeModelOnSurface(event) {
     if (!isARActive) return;
     if (performance.now() < suppressARSelectUntil) return;
+    if (Array.from(arPointers.values()).some(pointer => pointer.moved)) return;
     if (isCreatingAnchor) return;
 
-    // A tap on an already-placed model starts repositioning.
-    if (hasPlacedModel && !isRepositioning) {
-        isRepositioning = true;
-        hasPlacedModel = false;
-
-        removePlacementAnchor();
-
-        placementGroup.visible = false;
-        hasDetectedSurface = false;
-
-        hideReticle();
-
-        resetPlacementMessage(
-            "Scan for another surface, then tap to reposition your model."
-        );
-
-        return;
-    }
+    // Once placed, only the "Move model" button can reposition it.
+    if (hasPlacedModel) return;
 
     if (!hitTestSource || !hasDetectedSurface) {
         console.warn("No detected surface yet.");
@@ -1225,6 +1226,42 @@ async function placeModelOnSurface(event) {
         }
     }
 }
+
+/* 38.1. MOVE MODEL BUTTON */
+const moveButton = document.createElement("button");
+moveButton.type = "button";
+moveButton.textContent = "Move model 📍";
+moveButton.hidden = true;
+moveButton.style.cssText =
+    "position:absolute; left:50%; bottom:96px; transform:translateX(-50%);" +
+    "z-index:10; padding:12px 20px; border:0; border-radius:999px;" +
+    "background:#d9b46a; color:#2b1d0e; font-weight:bold;";
+container.appendChild(moveButton);
+
+moveButton.addEventListener("click", () => {
+    if (!isARActive || !hasPlacedModel) return;
+
+    isRepositioning = true;
+    hasPlacedModel = false;
+    hasDetectedSurface = false;
+
+    removePlacementAnchor();
+
+    placementGroup.visible = false;
+    arPointers.clear();
+    hideReticle();
+
+    resetPlacementMessage(
+        "Scan for another surface, then tap to reposition your model."
+    );
+});
+
+/* 38.2. KEEP BUTTON TAPS FROM COUNTING AS SURFACE TAPS */
+container.addEventListener("beforexrselect", event => {
+    if (event.target.closest("button, select, input, label, a")) {
+        event.preventDefault();
+    }
+});
 
 /* 39. WEBXR SURFACE DETECTION */
 function updateHitTest(frame) {
@@ -1578,7 +1615,9 @@ cameraToggle.addEventListener("click", async () => {
     }
 
     // User interaction may unlock audio.
-    autoPlayNarration();
+    if (!narrationPausedByUser && !narrationAudio.ended) {
+        autoPlayNarration();
+    }
 
     // Start AR or fallback.
     isStartingExperience = true;
@@ -1641,6 +1680,9 @@ function animate(time, frame) {
         reticleMaterial.opacity = 0;
         reticle.visible = false;
     }
+
+    // Show the move button only while a model is placed in AR.
+    moveButton.hidden = !(isARActive && hasPlacedModel);
 
     // Desktop orbit controls only.
     if (!isARActive) {
