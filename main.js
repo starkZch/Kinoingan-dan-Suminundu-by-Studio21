@@ -8,7 +8,6 @@ const TARGET_FILE = "./assets/targets/pages.mind";
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
 const TURN_SPEED = 0.01;
-const AUTO_ROTATION_SPEED = 0.10;
 const MODEL_ROTATION_X = Math.PI / 2;
 const EYE_LEVEL_OFFSET_Y = -0.2;
 const FADE_TIME = 0.3;
@@ -18,8 +17,10 @@ const EYE_LEVEL_MAX_ROTATION_X = -Math.PI / 4;
 const TAP_THRESHOLD = 8;
 const REPLAY_DELAY = 3000;
 const REPLAY_BUTTON_DELAY = 4000;
-const STATUS_FADE_TIME = 500;
+const STATUS_FADE_TIME = 150;
 // Rendering optimisation.
+// Recently viewed models kept in memory for quick re-scans.
+const MAX_CACHED_PAGES = 2;
 const MOBILE_PIXEL_RATIO = 1.25;
 const DESKTOP_PIXEL_RATIO = 1.5;
 
@@ -42,7 +43,7 @@ const TEXT = {
   },
   bm: {
     pointCamera: "Halakan kamera ke arah imej",
-    drag: "Ketik untuk tukar pandangan • Seret untuk memutar • Perhatikan putaran • Cubit untuk zum",
+    drag: "Ketik untuk tukar pandangan • Seret untuk memutar • Cubit untuk zum",
     fly: "🪽 Ketik untuk menerbangkan Kondiu • Ketik lagi untuk kembali ke pandangan asal • Seret untuk memutar • Cubit untuk zum",
     loading: (page) => `Memuatkan Halaman ${page}...`,
     modelError: "Model 3D tidak dapat dimuatkan.",
@@ -56,19 +57,19 @@ const TEXT = {
     failed: "Pengalaman AR tidak dapat dimulakan."
   },
   dusun: {
-    pointCamera: "将摄像头对准图片",
-    drag: "拖动以旋转 • 观看模型旋转 • 双指捏合以缩放",
-    fly: "🪽 点击让 Kondiu 飞翔 • 再次点击以恢复原位 • 拖动以旋转 • 观看模型旋转 • 双指捏合以缩放",
-    loading: (page) => `正在加载第 ${page} 页...`,
-    modelError: "无法加载 3D 模型。",
-    audioError: "无法加载旁白。",
-    preparing: "正在准备您的 AR 体验...",
-    preparingPages: "正在准备故事书页面...",
-    startingCamera: "正在启动摄像头...",
-    almostReady: "即将完成...",
-    cameraStarting: "正在启动摄像头...",
-    stopped: "AR 体验已停止。您可以关闭此页面。",
-    failed: "无法启动 AR 体验。"
+    pointCamera: "Tudukon no kamera id gambar",
+    drag: "Titiikon do monimban kokitanan • Guyudon do popolingos • Pitanon do poposodu",
+    fly: "🪽 Titiikon do popotulud di Kondiu • Titiikon kawagu do popoguli' • Guyudon do popolingos • Pitanon do poposodu",
+    loading: (page) => `Momuat do bolikan ${page}...`,
+    modelError: "Au milo do muaton o model 3D.",
+    audioError: "Au milo do muaton o susuyan.",
+    preparing: "Monodia do koundaran AR nu...",
+    preparingPages: "Monodia do bolikan buuk susuyan...",
+    startingCamera: "Mamarait do kamera nu...",
+    almostReady: "Oruhai noh do opongoh...",
+    cameraStarting: "Mamarait do kamera...",
+    stopped: "Pinotingkod no o koundaran AR. Milo ko do monutup diti bolikan.",
+    failed: "Au milo do pakatango o AR."
   }
 };
 const getText = (key, ...args) => {
@@ -106,7 +107,6 @@ let replayButtonTimer = null;
 let spatialHintShown = false;
 let spatialHintTimer = null;
 let activePage = null;
-let isDraggingModel = false;
 let loadingTargetIndex = null;
 let detectedTargetIndex = null;
 let loadRequestId = 0;
@@ -115,6 +115,7 @@ let isExiting = false;
 let mindarThreeInstance = null;
 let audioListener = null;
 const anchors = [];
+const pageCache = new Map(); // targetIndex -> pageObject, oldest first
 
 // 4.1. STATUS MESSAGE SYSTEM ----------------------------------
 const setStatus = (message) => {
@@ -166,8 +167,9 @@ const initializeMindAR = () => {
     imageTargetSrc: TARGET_FILE,
     maxTrack: 1,
     filterMinCF: 0.0001,
-    filterBeta: 1000,
-    missTolerance: 2
+    filterBeta: 15,
+    warmupTolerance: 5,
+    missTolerance: 10
   });
 };
 
@@ -217,26 +219,16 @@ const setupAnimations = (gltf, model, page) => {
     }
   };
 
-  // Called when Model 5 is tapped.
-  const playNext = () => {
+  // Model 5: match the clip to the current view.
+  const showViewAnimation = (isEyeLevel) => {
     if (page.targetIndex !== 4 || clips.length < 2 || !currentAction) return;
-    currentIndex = (currentIndex + 1) % clips.length;
+    const nextIndex = isEyeLevel ? (startIndex + 1) % clips.length : startIndex;
+    if (nextIndex === currentIndex) return;
+    currentIndex = nextIndex;
     const nextAction = mixer.clipAction(clips[currentIndex]);
     currentAction.fadeOut(FADE_TIME);
-    nextAction.reset();
-    nextAction.fadeIn(FADE_TIME).play();
+    nextAction.reset().fadeIn(FADE_TIME).play();
     currentAction = nextAction;
-    console.log(`Model 5 animation: ${clips[currentIndex].name}`);
-  };
-
-  // Reset Model 5 to Action1 when its image is detected again.
-  const resetAnimation = () => {
-    if (page.targetIndex !== 4 || clips.length < 3) return;
-    currentIndex = startIndex;
-    mixer.stopAllAction();
-    const startAction = mixer.clipAction(clips[currentIndex]);
-    startAction.reset().play();
-    currentAction = startAction;
   };
 
   // Stop all animations when the target is lost.
@@ -247,13 +239,14 @@ const setupAnimations = (gltf, model, page) => {
     currentAction = null;
   };
 
-  return { mixer, hasAnimations, playNext, resetAnimation, startAnimations, stopAnimations };
+  return { mixer, hasAnimations, showViewAnimation, startAnimations, stopAnimations };
 };
 
 // 9. RESOURCE CLEANUP -----------------------------------------
 const disposeModel = (model) => {
   if (!model) return;
   model.traverse((object) => {
+    object.skeleton?.dispose();
     if (object.geometry) {
       object.geometry.dispose();
     }
@@ -265,6 +258,7 @@ const disposeModel = (model) => {
         const value = material[key];
         if (value && value.isTexture) {
           value.dispose();
+          value.source?.data?.close?.();
         }
       }
       material.dispose();
@@ -298,23 +292,29 @@ const stopActivePage = () => {
     replayButtonTimer = null;
   }
   pageObject.stopAnimations();
-  if (pageObject.pivot) {
-    pageObject.pivot.removeFromParent();
-  }
-  pageObject.model.removeFromParent();
-  disposeModel(pageObject.model);
-  if (pageObject.audio) {
-    pageObject.audio.disconnect();
-    pageObject.audio.removeFromParent();
-  }
-  pageObject.audioBuffer = null;
-  pageObject.audio = null;
+  // Detach from the anchor but keep it cached.
+  pageObject.pivot.removeFromParent();
+  pageObject.audio.removeFromParent();
+  activePage = null;
+};
+
+// Free the memory used by a cached page.
+const destroyPage = (pageObject) => {
   pageObject.disposed = true;
   pageObject.mixer.stopAllAction();
   pageObject.mixer.uncacheRoot(pageObject.model);
-  activePage = null;
-  isDraggingModel = false;
-  console.log("Previous AR model removed and resources released.");
+  disposeModel(pageObject.model);
+  pageObject.audio.disconnect();
+  pageObject.audioBuffer = null;
+  pageCache.delete(pageObject.page.targetIndex);
+};
+
+const cachePage = (pageObject) => {
+  pageCache.delete(pageObject.page.targetIndex);
+  pageCache.set(pageObject.page.targetIndex, pageObject);
+  while (pageCache.size > MAX_CACHED_PAGES) {
+    destroyPage(pageCache.values().next().value);
+  }
 };
 
 // 11. IMAGE ANCHORS AND MODEL ATTACHMENT ----------------------
@@ -371,6 +371,15 @@ const createAnchors = (mindarThree) => {
 // 12. LOAD THE DETECTED PAGE MODEL ----------------------------
 const loadPageModel = async (page) => {
   const requestId = ++loadRequestId;
+  // Re-scan of a recent page: reuse it straight away.
+  const cached = pageCache.get(page.targetIndex);
+  if (cached) {
+    loadingTargetIndex = null;
+    cached.anchor.group.add(cached.pivot, cached.audio);
+    cachePage(cached);
+    activatePage(cached);
+    return;
+  }
   loadingTargetIndex = page.targetIndex;
   setStatus(getText("loading", page.targetIndex + 1));
   console.log(`Loading Page ${page.targetIndex + 1}...`);
@@ -384,6 +393,7 @@ const loadPageModel = async (page) => {
     }
     const pageObject = addModelToAnchor(page, gltf, audioListener);
     activatePage(pageObject);
+    cachePage(pageObject);
   } catch (error) {
     console.error(`Failed to load Page ${page.targetIndex + 1}:`, error);
     if (detectedTargetIndex === page.targetIndex && !isExiting) {
@@ -413,7 +423,7 @@ const addModelToAnchor = (page, gltf, listener) => {
   pivot.add(model);
 
   // Initialise the model's animation system.
-  const { mixer, hasAnimations, playNext, resetAnimation, startAnimations, stopAnimations } = setupAnimations(gltf, model, page);
+  const { mixer, hasAnimations, showViewAnimation, startAnimations, stopAnimations } = setupAnimations(gltf, model, page);
 
   // Create positional narration audio.
   const audio = new THREE.PositionalAudio(listener);
@@ -434,8 +444,7 @@ const addModelToAnchor = (page, gltf, listener) => {
     audioBuffer: null,
     audioPromise: null,
     listener,
-    playNext,
-    resetAnimation,
+    showViewAnimation,
     startAnimations,
     stopAnimations,
     playCount: 0,
@@ -463,6 +472,8 @@ const activatePage = (pageObject) => {
   pageObject.targetViewRotationX = 0;
   pageObject.pivot.rotation.set(0, 0, 0);
   pageObject.pivot.scale.setScalar(1);
+  pageObject.targetPositionY = pageObject.originalPositionY;
+  pageObject.pivot.position.y = pageObject.originalPositionY;
   if (replayButton) {
     replayButton.hidden = false;
     showReplayButton();
@@ -581,7 +592,7 @@ const setupGestures = (renderer, camera) => {
       activePage.targetPositionY = activePage.isEyeLevel
       ? activePage.originalPositionY + EYE_LEVEL_OFFSET_Y
       : activePage.originalPositionY;
-      activePage.playNext();
+      activePage.showViewAnimation(activePage.isEyeLevel);
       console.log(activePage.isEyeLevel ? "Eye-level view activated." : "Top view restored.");
     }
   };
@@ -605,15 +616,13 @@ const setupGestures = (renderer, camera) => {
     } catch (error) {
       console.warn("Pointer capture unavailable:", error);
     }
-    // One finger: pause automatic rotation while the user holds the model.
+    // One finger: start rotating.
       if (pointers.size === 1) {
       lastX = e.clientX;
       lastY = e.clientY;
-      isDraggingModel = true;
     }
     // Two fingers: switch from rotation to pinch zoom.
     if (pointers.size === 2) {
-      isDraggingModel = false;
       lastDistance = distance();
     }
   });
@@ -677,13 +686,11 @@ const setupGestures = (renderer, camera) => {
       lastX = [...pointers.values()][0].x;
       lastY = [...pointers.values()][0].y;
       lastDistance = 0;
-      isDraggingModel = true;
     }
-    // Release all fingers: resume automatic rotation from the current angle.
+    // Release all fingers.
     if (pointers.size === 0) {
       lastX = 0;
       lastDistance = 0;
-      isDraggingModel = false;
     }
 
     // Release pointer capture safely.
@@ -714,6 +721,7 @@ const setupGestures = (renderer, camera) => {
 const startRenderingLoop = (renderer, scene, camera) => {
   const clock = new THREE.Clock();
   let previousTime = 0;
+  let hasClearedScene = false;
 
   renderer.setAnimationLoop(() => {
     const currentTime = clock.getElapsedTime();
@@ -732,15 +740,13 @@ const startRenderingLoop = (renderer, scene, camera) => {
       activePage.pivot.rotation.x += (targetRotation - activePage.pivot.rotation.x) * Math.min(1, delta * VIEW_TRANSITION_SPEED);
 
       activePage.pivot.position.y += (activePage.targetPositionY - activePage.pivot.position.y) * Math.min(1, delta * VIEW_TRANSITION_SPEED);
-
-      // Automatically rotate only when the user is not dragging.
-      if (!isDraggingModel) {
-        activePage.pivot.rotation.z += AUTO_ROTATION_SPEED * delta;
-      }
     }
 
-    // Render the AR scene.
-    renderer.render(scene, camera);
+    // Render only while a model is showing (plus one frame to clear it).
+    if (activePage || !hasClearedScene) {
+      renderer.render(scene, camera);
+      hasClearedScene = !activePage;
+    }
   });
 };
 
@@ -754,6 +760,7 @@ const exitAR = async () => {
     mindarThreeInstance.renderer.setAnimationLoop(null);
   }
   stopActivePage();
+  [...pageCache.values()].forEach(destroyPage);
   if (spatialHintTimer) {
     clearTimeout(spatialHintTimer);
     spatialHintTimer = null;
@@ -883,7 +890,6 @@ const start = async () => {
   startRenderingLoop(renderer, scene, camera);
   console.log("AR experience ready.");
   console.log("Models will load when their pages are detected.");
-  console.log("Active models will rotate automatically.");
   console.log("Drag controls are enabled.");
 };
 
