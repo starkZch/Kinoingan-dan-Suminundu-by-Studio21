@@ -19,6 +19,8 @@ const TAP_THRESHOLD = 8;
 const REPLAY_DELAY = 3000;
 const REPLAY_BUTTON_DELAY = 4000;
 const STATUS_FADE_TIME = 500;
+// How long to wait before treating a lost target as really gone.
+const LOST_GRACE_TIME = 1500;
 // Rendering optimisation.
 const MOBILE_PIXEL_RATIO = 1.25;
 const DESKTOP_PIXEL_RATIO = 1.5;
@@ -38,11 +40,12 @@ const TEXT = {
     almostReady: "Almost ready...",
     cameraStarting: "Starting camera...",
     stopped: "AR experience stopped. You may close this page.",
-    failed: "AR could not start."
+    failed: "AR could not start.",
+    cameraHelp: "Check camera permission and make sure the page uses HTTPS or localhost."
   },
   bm: {
     pointCamera: "Halakan kamera ke arah imej",
-    drag: "Ketik untuk tukar pandangan • Seret untuk memutar • Perhatikan putaran • Cubit untuk zum",
+    drag: "Ketik untuk tukar pandangan • Seret untuk memutar • Cubit untuk zum",
     fly: "🪽 Ketik untuk menerbangkan Kondiu • Ketik lagi untuk kembali ke pandangan asal • Seret untuk memutar • Cubit untuk zum",
     loading: (page) => `Memuatkan Halaman ${page}...`,
     modelError: "Model 3D tidak dapat dimuatkan.",
@@ -53,7 +56,8 @@ const TEXT = {
     almostReady: "Hampir selesai...",
     cameraStarting: "Sedang memulakan kamera...",
     stopped: "Pengalaman AR telah dihentikan. Anda boleh menutup halaman ini.",
-    failed: "Pengalaman AR tidak dapat dimulakan."
+    failed: "Pengalaman AR tidak dapat dimulakan.",
+    cameraHelp: "Semak kebenaran kamera dan pastikan halaman menggunakan HTTPS atau localhost."
   },
   dusun: {
     pointCamera: "Tudukon no kamera id gambar",
@@ -83,7 +87,7 @@ const PAGES = [
   { targetIndex: 1, model: "./assets/models/2.glb", audio: `./assets/audio/sound/${LANGUAGE}/2.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 2, model: "./assets/models/3.glb", audio: `./assets/audio/sound/${LANGUAGE}/3.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 3, model: "./assets/models/4.glb", audio: `./assets/audio/sound/${LANGUAGE}/4.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
-  { targetIndex: 4, model: "./assets/models/5.glb", audio: `./assets/audio/sound/${LANGUAGE}/5.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
+  { targetIndex: 4, model: "./assets/models/5.glb", audio: `./assets/audio/sound/${LANGUAGE}/5.mp3`, tapAnimation: true, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 5, model: "./assets/models/6.glb", audio: `./assets/audio/sound/${LANGUAGE}/6.mp3`, scale: 1.0, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 6, model: "./assets/models/7.glb", audio: `./assets/audio/sound/${LANGUAGE}/7.mp3`, scale: 1.2, position: { x: 0, y: 0, z: 0.02 } },
   { targetIndex: 7, model: "./assets/models/8.glb", audio: `./assets/audio/sound/${LANGUAGE}/8.mp3`, scale: 1.2, position: { x: 0, y: 0, z: 0.02 } },
@@ -111,6 +115,7 @@ let loadingTargetIndex = null;
 let detectedTargetIndex = null;
 let loadRequestId = 0;
 let targetStatusTimer = null;
+let targetLostTimer = null;
 let isExiting = false;
 let mindarThreeInstance = null;
 let audioListener = null;
@@ -133,6 +138,14 @@ const clearTargetStatusTimer = () => {
   if (!targetStatusTimer) return;
   clearTimeout(targetStatusTimer);
   targetStatusTimer = null;
+};
+const clearTargetLostTimer = () => {
+  if (!targetLostTimer) return;
+  clearTimeout(targetLostTimer);
+  targetLostTimer = null;
+};
+const showPageInstruction = (page) => {
+  setStatus(page.tapAnimation ? getText("fly") : getText("drag"));
 };
 
 // 4.2. SPATIAL AUDIO NOTIFICATION -----------------------------
@@ -196,8 +209,8 @@ const setupAnimations = (gltf, model, page) => {
   let startIndex = 0;
   const hasAnimations = clips.length > 0;
 
-  // Model 5: find Action1.
-  if (page.targetIndex === 4) {
+  // Tap-animation page: find Action1.
+  if (page.tapAnimation) {
     const action1Index = clips.findIndex((clip) => clip.name === "Action1");
     startIndex = action1Index >= 0 ? action1Index : 0;
   }
@@ -206,7 +219,7 @@ const setupAnimations = (gltf, model, page) => {
   const startAnimations = () => {
     if (!hasAnimations) return;
     mixer.stopAllAction();
-    if (page.targetIndex === 4) {
+    if (page.tapAnimation) {
       currentIndex = startIndex;
       currentAction = mixer.clipAction(clips[currentIndex]);
       currentAction.reset().play();
@@ -217,27 +230,23 @@ const setupAnimations = (gltf, model, page) => {
     }
   };
 
-  // Called when Model 5 is tapped.
-  const playNext = () => {
-    if (page.targetIndex !== 4 || clips.length < 2 || !currentAction) return;
-    currentIndex = (currentIndex + 1) % clips.length;
+  // Cross-fade from the current animation to another clip.
+  const fadeToClip = (index) => {
+    if (!page.tapAnimation || clips.length < 2 || !currentAction || index === currentIndex) return;
+    currentIndex = index;
     const nextAction = mixer.clipAction(clips[currentIndex]);
     currentAction.fadeOut(FADE_TIME);
     nextAction.reset();
     nextAction.fadeIn(FADE_TIME).play();
     currentAction = nextAction;
-    console.log(`Model 5 animation: ${clips[currentIndex].name}`);
+    console.log(`Page ${page.targetIndex + 1} animation: ${clips[currentIndex].name}`);
   };
 
-  // Reset Model 5 to Action1 when its image is detected again.
-  const resetAnimation = () => {
-    if (page.targetIndex !== 4 || clips.length < 3) return;
-    currentIndex = startIndex;
-    mixer.stopAllAction();
-    const startAction = mixer.clipAction(clips[currentIndex]);
-    startAction.reset().play();
-    currentAction = startAction;
-  };
+  // First tap: play the clip after Action1.
+  const playNext = () => fadeToClip((startIndex + 1) % clips.length);
+
+  // Second tap: go back to Action1.
+  const resetAnimation = () => fadeToClip(startIndex);
 
   // Stop all animations when the target is lost.
   const stopAnimations = () => {
@@ -256,6 +265,10 @@ const disposeModel = (model) => {
   model.traverse((object) => {
     if (object.geometry) {
       object.geometry.dispose();
+    }
+    // Release the bone texture of animated (skinned) models.
+    if (object.skeleton) {
+      object.skeleton.dispose();
     }
     if (!object.material) return;
     const materials = Array.isArray(object.material) ? object.material : [object.material];
@@ -287,6 +300,7 @@ const stopNarration = (pageObject) => {
 };
 const stopActivePage = () => {
   if (!activePage) return;
+  clearTargetLostTimer();
   const pageObject = activePage;
   stopNarration(pageObject);
   if (replayButton) {
@@ -327,14 +341,18 @@ const createAnchors = (mindarThree) => {
     anchor.onTargetFound = () => {
       if (isExiting) return;
       console.log(`Page ${page.targetIndex + 1} detected.`);
+      clearTargetLostTimer();
       detectedTargetIndex = page.targetIndex;
       if (activePage && activePage.page.targetIndex !== page.targetIndex) {
         stopActivePage();
       }
       if (activePage && activePage.page.targetIndex === page.targetIndex) {
+        // Same page came back in time: just restore the instruction.
+        showPageInstruction(page);
         return;
       }
       if (loadingTargetIndex === page.targetIndex) {
+        setStatus(getText("loading", page.targetIndex + 1));
         return;
       }
       hideCameraInstruction();
@@ -350,20 +368,24 @@ const createAnchors = (mindarThree) => {
     // TARGET LOST.
     anchor.onTargetLost = () => {
       console.log(`Page ${page.targetIndex + 1} lost.`);
-      if (detectedTargetIndex === page.targetIndex) {
-        detectedTargetIndex = null;
-        clearTargetStatusTimer();
-      }
-      if (loadingTargetIndex === page.targetIndex) {
-        loadRequestId++;
-        loadingTargetIndex = null;
-      }
-      if (activePage && activePage.page.targetIndex === page.targetIndex) {
-        stopActivePage();
-      }
-      if (!isExiting && detectedTargetIndex === null) {
-        showCameraInstruction();
-      }
+      if (isExiting) return;
+      showCameraInstruction();
+      clearTargetLostTimer();
+      // Wait a moment in case the tracking only flickered.
+      targetLostTimer = setTimeout(() => {
+        targetLostTimer = null;
+        if (detectedTargetIndex === page.targetIndex) {
+          detectedTargetIndex = null;
+          clearTargetStatusTimer();
+        }
+        if (loadingTargetIndex === page.targetIndex) {
+          loadRequestId++;
+          loadingTargetIndex = null;
+        }
+        if (activePage && activePage.page.targetIndex === page.targetIndex) {
+          stopActivePage();
+        }
+      }, LOST_GRACE_TIME);
     };
   });
 };
@@ -469,7 +491,7 @@ const activatePage = (pageObject) => {
   }
   showSpatialHint();
   pageObject.startAnimations();
-  setStatus(pageObject.page.targetIndex === 4 ? getText("fly") : getText("drag"));
+  showPageInstruction(pageObject.page);
   playPageAudio(pageObject);
 };
 
@@ -566,7 +588,8 @@ const setupGestures = (renderer, camera) => {
 
   // Check whether the user tapped an active model.
   const detectModelTap = (e) => {
-    if (!activePage) return;
+    // Ignore taps while the page is out of view.
+    if (!activePage || !activePage.anchor.group.visible) return;
     const rect = renderer.domElement.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
       return;
@@ -581,7 +604,11 @@ const setupGestures = (renderer, camera) => {
       activePage.targetPositionY = activePage.isEyeLevel
       ? activePage.originalPositionY + EYE_LEVEL_OFFSET_Y
       : activePage.originalPositionY;
-      activePage.playNext();
+      if (activePage.isEyeLevel) {
+        activePage.playNext();
+      } else {
+        activePage.resetAnimation();
+      }
       console.log(activePage.isEyeLevel ? "Eye-level view activated." : "Top view restored.");
     }
   };
@@ -597,7 +624,8 @@ const setupGestures = (renderer, camera) => {
       y: e.clientY,
       startX: e.clientX,
       startY: e.clientY,
-      moved: false
+      // A tap that only unlocks the sound should not switch the view.
+      moved: Boolean(activePage) && audioListener.context.state !== "running"
     });
     // Capture the pointer so dragging continues outside the canvas.
     try {
@@ -615,6 +643,10 @@ const setupGestures = (renderer, camera) => {
     if (pointers.size === 2) {
       isDraggingModel = false;
       lastDistance = distance();
+      // A pinch is never a tap.
+      pointers.forEach((value) => {
+        value.moved = true;
+      });
     }
   });
 
@@ -667,7 +699,7 @@ const setupGestures = (renderer, camera) => {
     const currentPointer = pointers.get(e.pointerId);
 
     // A short single-pointer interaction counts as a tap.
-    if (pointers.size === 1 && !currentPointer.moved) {
+    if (e.type === "pointerup" && pointers.size === 1 && !currentPointer.moved) {
       detectModelTap(e);
     }
     pointers.delete(e.pointerId);
@@ -750,6 +782,7 @@ const exitAR = async () => {
   isExiting = true;
   console.log("Exiting AR experience.");
   clearTargetStatusTimer();
+  clearTargetLostTimer();
   if (mindarThreeInstance) {
     mindarThreeInstance.renderer.setAnimationLoop(null);
   }
@@ -821,6 +854,9 @@ const start = async () => {
     loadingProgress.style.width = "10%";
   }
 
+  // Give the first loading message time to appear on screen.
+  await new Promise((resolve) => setTimeout(resolve, STATUS_FADE_TIME));
+
   // SECOND: SET UP INTERACTIONS.
   setupGestures(renderer, camera);
 
@@ -831,12 +867,13 @@ const start = async () => {
       if (activePage && !event.target.closest("#replay-audio")) {
         await playPageAudio(activePage);
       }
-      document.removeEventListener("pointerdown", resumeAudio);
+      document.removeEventListener("pointerup", resumeAudio);
     } catch (error) {
       console.error("Could not resume audio:", error);
     }
   };
-  document.addEventListener("pointerdown", resumeAudio);
+  // "pointerup" counts as a user gesture on touch screens.
+  document.addEventListener("pointerup", resumeAudio);
 
   // Set up the Exit AR button.
   if (exitButton) {
@@ -883,7 +920,6 @@ const start = async () => {
   startRenderingLoop(renderer, scene, camera);
   console.log("AR experience ready.");
   console.log("Models will load when their pages are detected.");
-  console.log("Active models will rotate automatically.");
   console.log("Drag controls are enabled.");
 };
 
@@ -892,6 +928,6 @@ document.addEventListener("DOMContentLoaded", () => {
   start().catch((error) => {
     console.error("AR failed to start:", error);
     setStatus(getText("failed"));
-    alert(getText("failed") + " Check camera permission and make sure the page uses HTTPS or localhost.");
+    alert(`${getText("failed")} ${getText("cameraHelp")}`);
   });
 });
