@@ -1,4 +1,3 @@
-
 import { loadGLTF, loadAudio } from "./libs/loader.js";
 const THREE = window.MINDAR.IMAGE.THREE;
 
@@ -21,6 +20,10 @@ const REPLAY_BUTTON_DELAY = 4000;
 const STATUS_FADE_TIME = 500;
 // How long to wait before treating a lost target as really gone.
 const LOST_GRACE_TIME = 1500;
+// Anti-jitter. Movement smaller than these is ignored.
+const STILL_DISTANCE = 0.01; // fraction of the image width
+const STILL_ANGLE = 0.02; // radians, about 1 degree
+const FOLLOW_SPEED = 8; // lower = smoother but slower to follow
 // Rendering optimisation.
 const MOBILE_PIXEL_RATIO = 1.25;
 const DESKTOP_PIXEL_RATIO = 1.5;
@@ -179,8 +182,8 @@ const initializeMindAR = () => {
     imageTargetSrc: TARGET_FILE,
     maxTrack: 1,
     filterMinCF: 0.0001,
-    filterBeta: 10,
-    missTolerance: 2
+    filterBeta: 0.01,
+    missTolerance: 5
   });
 };
 
@@ -315,7 +318,7 @@ const stopActivePage = () => {
   if (pageObject.pivot) {
     pageObject.pivot.removeFromParent();
   }
-  pageObject.model.removeFromParent();
+  pageObject.stage.removeFromParent();
   disposeModel(pageObject.model);
   if (pageObject.audio) {
     pageObject.audio.disconnect();
@@ -430,8 +433,11 @@ const addModelToAnchor = (page, gltf, listener) => {
   // Move the model to the pivot's centre.
   model.position.set(0, 0, 0);
 
-  // Attach the pivot and model to the image anchor.
-  anchor.group.add(pivot);
+  // The stage follows the image anchor smoothly, so the model does not shake.
+  const stage = new THREE.Group();
+  stage.visible = false;
+  anchor.group.parent.add(stage);
+  stage.add(pivot);
   pivot.add(model);
 
   // Initialise the model's animation system.
@@ -446,6 +452,7 @@ const addModelToAnchor = (page, gltf, listener) => {
   const pageObject = {
     page,
     anchor,
+    stage,
     pivot,
     originalPositionY: pivot.position.y,
     targetPositionY: pivot.position.y,
@@ -743,6 +750,32 @@ const setupGestures = (renderer, camera) => {
 };
 
 // 17. RENDER LOOP ---------------------------------------------
+const targetPosition = new THREE.Vector3();
+const targetQuaternion = new THREE.Quaternion();
+const targetScale = new THREE.Vector3();
+const stabilizeModel = ({ anchor, stage }, delta) => {
+  if (!anchor.group.visible) {
+    stage.visible = false;
+    return;
+  }
+  anchor.group.matrix.decompose(targetPosition, targetQuaternion, targetScale);
+  // Jump straight into place when the page first appears.
+  if (!stage.visible) {
+    stage.position.copy(targetPosition);
+    stage.quaternion.copy(targetQuaternion);
+    stage.scale.copy(targetScale);
+    stage.visible = true;
+    return;
+  }
+  const amount = Math.min(1, delta * FOLLOW_SPEED);
+  if (stage.position.distanceTo(targetPosition) > targetScale.x * STILL_DISTANCE) {
+    stage.position.lerp(targetPosition, amount);
+  }
+  if (stage.quaternion.angleTo(targetQuaternion) > STILL_ANGLE) {
+    stage.quaternion.slerp(targetQuaternion, amount);
+  }
+};
+
 const startRenderingLoop = (renderer, scene, camera) => {
   const clock = new THREE.Clock();
   let previousTime = 0;
@@ -753,6 +786,8 @@ const startRenderingLoop = (renderer, scene, camera) => {
     previousTime = currentTime;
 
     if (activePage && !activePage.disposed) {
+      stabilizeModel(activePage, delta);
+
       // Update only models that contain animation clips.
       if (activePage.hasAnimations) {
         activePage.mixer.update(delta);
